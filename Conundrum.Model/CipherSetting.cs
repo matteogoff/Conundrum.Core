@@ -1,5 +1,3 @@
-using MongoDB.Bson;
-
 namespace Conundrum.Model
 {
     [Serializable]
@@ -11,7 +9,9 @@ namespace Conundrum.Model
         /// <summary>
         /// Gets or sets the unique identifier for the object.
         /// </summary>
-        public ObjectId Id { get; set; }
+        /// <remarks>A plain string so the model stays storage-agnostic; the persistence layer maps it to
+        /// its native id type (e.g. a MongoDB ObjectId).</remarks>
+        public string? Id { get; set; }
 
         /// <summary>
         /// The Date last used
@@ -21,11 +21,12 @@ namespace Conundrum.Model
         /// <summary>
         /// The Cipher Machine type
         /// </summary>
-        public string Type { get; set; }
+        public string Type { get; set; } = string.Empty;
 
-
-        // Added 'required' modifier to ensure non-nullable property is initialized (CS8618)
-        public string Name { get; set; }
+        /// <summary>
+        /// The name of the cipher settings.
+        /// </summary>
+        public string Name { get; set; } = string.Empty;
 
         /// <summary>
         /// The summary of the cipher settings.

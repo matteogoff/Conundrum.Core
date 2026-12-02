@@ -1,32 +1,59 @@
 # CLAUDE.md — Conundrum.Core
 
-Guidance for working in the `Conundrum.Core` solution. See [README.md](README.md)
-for the architectural overview; this file focuses on conventions and how to add
-code without breaking the layering.
+Guidance for working in the `Conundrum.Core` solution. [README.md](README.md)
+covers the architecture and engine behaviour. This file covers conventions,
+pitfalls, and how to add code without breaking the layering.
 
 ## What this is
 
-`Conundrum.Core` is the dependency-free domain library for the Conundrum cipher
-simulator: classic cipher machines (Caesar, Enigma) behind a shared
-`ICipherMachine` contract, plus serializable `Conundrum.Model` settings used for
-persistence (MongoDB) and API transfer. It is consumed by
-`conundrum-ui-angular.Server`, but must not depend on the web layer.
+`Conundrum.Core` is the cipher engine for the Conundrum simulator: classic
+cipher machines (Caesar, Enigma) behind a shared `ICipherMachine` contract,
+plus storage-agnostic `Conundrum.Model` settings used for persistence and API
+transfer. `conundrum-ui-angular.Server` consumes it; Core must never depend on
+the web layer.
+
+**This is a separate git repo** nested in the Conundrum workspace (not a
+submodule). Commit Core changes here, not in the parent repo. The server
+references these projects by relative path (`..\Conundrum.Core\...`), so a
+change to a public API here can break the server build. Check its callers
+before renaming or changing signatures:
+
+- `Factory/EnigmaMachineFactory.cs`: the `OneRotor` and `ThreeRotor` presets.
+- `Models/CipherSettingMapper.cs`: calls `EnigmaSettingValidator`.
+- `Persistence/MongoMappings.cs`: the BSON class maps for every model type.
 
 ## Project map
 
-- **`Conundrum.Model/`** (`Conundrum.Model`) — settings/DTOs. Base layer; no
-  internal dependencies. References `MongoDB.Bson`, `Newtonsoft.Json`.
-- **`Conundrum.Crypto/`** (`Conundrum.Crypto`) — `ICipherMachine`, `CipherBase`.
-  References `Model`.
-- **`Conundrum.Ceasar/`** (`Conundrum.Ceasar`) — `CeasarMachine`. References
-  `Crypto`, `Model`.
-- **`Conundrum.Enyigma/`** (`Conundrum.Enigma`) — `EnigmaMachine`, `Rotor`,
-  `Reflector`, `PlugBoard`. References `Crypto`, `Model`.
-- **`Tests/`** — xUnit projects, one per cipher.
+- **`Conundrum.Model/`** (`Conundrum.Model`): settings models. Base layer with
+  no internal dependencies and **no package references**, so it stays
+  storage-agnostic. Ids are `string?`; the server maps them to MongoDB
+  `ObjectId`s with `BsonClassMap`. Don't add Mongo or Newtonsoft attributes
+  here. BCL attributes such as `System.Text.Json.Serialization.JsonIgnore` are
+  fine.
+- **`Conundrum.Crypto/`** (`Conundrum.Crypto`): `ICipherMachine` and
+  `CipherBase`. References `Model`.
+- **`Conundrum.Ceasar/`** (`Conundrum.Ceasar`): `CeasarMachine`. References
+  `Crypto` and `Model`.
+- **`Conundrum.Enyigma/`** (`Conundrum.Enigma`): `EnigmaMachine`, `Rotor`,
+  `Reflector`, `PlugBoard` and `EnigmaSettingValidator`. References `Crypto`
+  and `Model`.
+- **`Tests/`**: one xUnit project per cipher.
 
-> The Enigma **folder** is `Conundrum.Enyigma` (typo), but the **project,
-> assembly, and namespace** are `Conundrum.Enigma`. Match the folder only in
-> paths; use `Conundrum.Enigma` in code and `using` directives.
+## Naming traps
+
+- The Enigma **folder** is `Conundrum.Enyigma` (a typo), but the **project,
+  assembly and namespace** are `Conundrum.Enigma`. Use the folder spelling only
+  in paths.
+- "Caesar" is spelled `Ceasar` in every identifier (project, namespace,
+  `CeasarMachine`, `CeasarMachineSetting`). The persisted type string
+  `CeasarMachineSetting.MachineType` is `"Caesar"`. Don't "fix" either one on
+  its own: the identifiers are public API, and the string is stored data.
+- `Conundrum.Model.Rotor` (a persisted rotor document) and
+  `Conundrum.Enigma.Rotor` (the engine part) share a name. In a file that
+  imports both namespaces, qualify the type.
+- `Conundrum.Crypto.csproj` sets `RootNamespace` to `conundrum_crypto`, but the
+  code uses `namespace Conundrum.Crypto`. Files added from an IDE template get
+  the wrong namespace, so fix them by hand.
 
 ## Layering rules (do not violate)
 
@@ -35,10 +62,10 @@ Model  ◄──  Crypto  ◄──  Ceasar
                     ◄──  Enigma
 ```
 
-- Dependencies point inward toward `Model`. `Model` references nothing internal.
-- Cipher projects (`Ceasar`, `Enigma`) must **not** reference each other — only
+- Dependencies point inward toward `Model`. `Model` references nothing.
+- The cipher projects (`Ceasar`, `Enigma`) never reference each other, only
   `Crypto` and `Model`.
-- Keep the web/server concerns out of this library entirely.
+- No web, server or storage concerns anywhere in this solution.
 
 ## Build & test
 
@@ -49,59 +76,116 @@ dotnet build Conundrum.Core.sln
 dotnet test  Conundrum.Core.sln
 ```
 
-All projects target **.NET 8** with `<ImplicitUsings>enable</ImplicitUsings>`
-and `<Nullable>enable</Nullable>`. Don't add `using` lines that implicit usings
-already cover.
+- Every project targets **.NET 8** with `ImplicitUsings` and `Nullable` enabled.
+  Don't add `using` lines that implicit usings already cover.
+- CI: `.github/workflows/dotnet.yml` builds and tests on every push and PR to
+  `master`. `CI-RunUnitTests.yml` triggers on PRs to `main`, a branch that
+  doesn't exist, so it never runs.
+- `Tests/Conundrum.Enyigma.Tests.Unit/scenarios.json` isn't referenced by any
+  test, and its plugboard shape (`Key`/`Value`) is out of date. Don't treat it
+  as a fixture format.
 
-## Conventions
+## Engine behaviour to preserve
 
-- **XML doc comments** on public types and members — this codebase documents
-  heavily; match it.
-- **`Debug.WriteLine`** for trace logging inside encode/rotate paths (see
-  `Rotor`, `EnigmaMachine`). No logging framework is used here.
+- **Machines are stateful.** `Encode` advances the rotors, so every machine
+  needs a working `Reset()` that returns it to its starting positions.
+- **Bypass characters** return unchanged *without* rotating. Any other
+  character outside the alphabet throws `ArgumentException`: for Enigma that's
+  anything outside `A`–`Z`; for Caesar, anything outside `A` up to the key's
+  length.
+- **Enigma is reciprocal.** A reset machine with the same configuration decodes
+  its own output. This is the key invariant, and the server's encrypt API
+  depends on it. **Caesar is not reciprocal.** Don't write symmetry tests for
+  it, and don't describe it as decoding by re-encoding.
+- **Rotor stepping:** `rotors[0]` steps on every key press and is first in the
+  forward pass. `Rotor.Rotate()` returns `true` (carry to the next rotor) when
+  the rotor *lands on* a notch letter.
+- **Known simplifications:** `RingSetting` is stored and validated but ignored
+  by the engine (`Rotor.GetSettings()` emits `0`); there is no double-stepping;
+  and the rotor offset is applied only on entry. Changing any of these changes
+  the ciphertext for stored settings, so treat that as a deliberate,
+  coordinated change, not a drive-by fix.
+- **`GetPositions()`** keys: Enigma uses `"{index}:{name}"` so duplicate rotor
+  names don't collide; Caesar uses `"Ceasar"`.
+- **`EnigmaMachine.GetSettings()`** carries `Id`, `Date` and `Summary` over from
+  the setting it was built from (so the result saves as an update) and emits
+  each rotor's *current* `Position`.
+
+## Model conventions
+
 - **`[Serializable]`** on every `Conundrum.Model` type.
-- Models that persist to MongoDB implement `IContainerCollection` and expose a
-  `CollectionName` (e.g. `"Ciphers"`, `"Users"`, `"Rotors"`).
-- Cipher machines are stateful: `Encode` mutates rotor position; always provide a
-  working `Reset()`.
-- `internal` members exposed to tests go through
-  `[assembly: InternalsVisibleTo(...)]` (see `Conundrum.Enyigma/AssemblyInfo.cs`).
+- Shapes must round-trip through System.Text.Json **and** BSON with no custom
+  converters. That means plain get/set properties and standard collections, no
+  custom `IEnumerable` types. For example, `PlugBoardSetting` persists only
+  `Pairs` (`["AB","CD"]`), and its computed `Count` is `[JsonIgnore]`.
+- Every `*MachineSetting` sets `Type` in its constructor from its
+  `MachineType` constant (`"Enigma"` or `"Caesar"`). That string is the
+  persistence discriminator, and `new EnigmaMachine(setting)` rejects a
+  mismatched type.
+- `RotorSetting.Position` is nullable: `null` means "start at
+  `StartingPosition`"; a value (0–25) resumes a saved mid-message state.
+- Persisted documents implement `IContainerCollection` and expose a
+  `CollectionName` (`"Ciphers"`, `"Rotors"` or `"Users"`).
+- Adding or renaming a model property is a storage change. Update the server's
+  `MongoMappings.cs`, its DTOs and `CipherSettingMapper` to match.
+
+## Code conventions
+
+- **XML doc comments** on public types and members. This codebase documents
+  heavily, so match it.
+- **`Debug.WriteLine`** for trace output in the encode and rotate paths (see
+  `Rotor` and `EnigmaMachine`). There is no logging framework, and none should
+  be added.
+- **Validate untrusted input** with `EnigmaSettingValidator.Validate` (it
+  returns readable errors) before constructing a machine. Constructors throw on
+  malformed input but don't do the full permutation and reflector checks.
+- `internal` members that tests need are exposed through
+  `[assembly: InternalsVisibleTo("Conundrum.Enigma.Test.Unit")]` in
+  `Conundrum.Enyigma/AssemblyInfo.cs`.
 
 ## How to add code
 
 ### A new cipher machine
 
-1. Create a class library under `Conundrum.Core/` (e.g. `Conundrum.Vigenere/`),
-   .NET 8, implicit usings + nullable enabled. Add ProjectReferences to
-   `Conundrum.Crypto` and `Conundrum.Model` only.
-2. Make the machine class derive from `CipherBase` and implement
-   `ICipherMachine`: `Encode`, `Reset`, `GetSettings`, `GetPositions`. Honor
-   `ByPassCharacters` in `Encode` (return the input unchanged when it's a bypass
-   character).
-3. Add a matching `*MachineSetting : CipherSetting` in `Conundrum.Model`, set its
-   `Type` string, and add a constructor on the machine that rebuilds it from that
-   setting — preserve the build → `GetSettings()` → persist → reload round trip.
-4. Add the project to `Conundrum.Core.sln`
-   (`dotnet sln Conundrum.Core.sln add <path>`).
-5. Add a `Tests/<Name>.Test.Unit/` xUnit project (mirror an existing test
-   `.csproj`) and register it in the solution.
-6. If the server should expose it, add the ProjectReference in
-   `conundrum-ui-angular.Server/conundrum-ui-angular.Server.csproj` and wire it
-   into the relevant factory there.
+1. Create a class library next to the others (for example
+   `Conundrum.Vigenere/`): .NET 8, implicit usings and nullable enabled, with
+   ProjectReferences to `Conundrum.Crypto` and `Conundrum.Model` only.
+2. Derive the machine from `CipherBase` and implement `ICipherMachine`
+   (`Encode`, `Reset`, `GetSettings`, `GetPositions`). Honour
+   `ByPassCharacters`, and throw `ArgumentException` for other characters
+   outside the alphabet.
+3. In `Conundrum.Model`, add a `[Serializable]` `*MachineSetting : CipherSetting`
+   with a `MachineType` constant that its constructor assigns to `Type`. Give
+   the machine a constructor that rebuilds it from that setting, and keep the
+   build → `GetSettings()` → persist → reload round trip intact.
+4. If the setting comes from users, add a validator that returns readable
+   errors, like `EnigmaSettingValidator`.
+5. Add the project to the solution:
+   `dotnet sln Conundrum.Core.sln add <path>`.
+6. Add a `Tests/<Name>.Test.Unit/` xUnit project (copy an existing test
+   `.csproj`) and add it to the solution.
+7. To expose the machine through the API, make these server changes:
+   - Reference the project in `conundrum-ui-angular.Server.csproj`.
+   - Register a BSON class map with its discriminator in `MongoMappings.cs`.
+   - Extend the DTO, the mapper and the factory.
 
 ### A new Enigma component or setting
 
-- Component (rotor/reflector/plugboard variant) → `Conundrum.Enyigma/`, with a
-  `GetSettings()` returning a `Conundrum.Model` setting and a constructor that
-  accepts that setting.
-- New persisted/transferred shape → add to `Conundrum.Model` as a
-  `[Serializable]` class; if it maps to a collection, implement
-  `IContainerCollection`.
+- Put the component (a rotor, reflector or plugboard variant) in
+  `Conundrum.Enyigma/`. Give it a constructor that takes its `Conundrum.Model`
+  setting and a `GetSettings()` that returns one.
+- Add any new persisted shape to `Conundrum.Model` as a `[Serializable]` class
+  that follows the round-trip rules above. Add validation rules for it to
+  `EnigmaSettingValidator`.
 
 ### Tests
 
-- xUnit, `[Fact]`/`[Theory]`, Arrange/Act/Assert with comment markers (match
-  existing tests). Reference the production project(s) under test.
-- Encode/decode symmetry is the key invariant: a value encoded by a machine is
-  recovered by an identically configured, reset machine. Cover rotor turnover at
-  notches for Enigma.
+- xUnit `[Fact]`/`[Theory]`, with `// Arrange`, `// Act` and `// Assert`
+  comment markers, matching the existing tests.
+- Cover these for Enigma:
+  - encode/decode symmetry with a reset machine;
+  - rotor turnover at notches;
+  - the settings round trip (build → `GetSettings()` → serialize → rebuild
+    gives the same output);
+  - validator errors for each rule.
+- For Caesar, test the expected shift output and `Reset()`, not symmetry.

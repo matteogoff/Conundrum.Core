@@ -28,8 +28,8 @@ namespace Conundrum.Enigma.Test.Unit
         const string ROTOR_I = "EKMFLGDQVZNTOWYHXUSPAIBRCJ";
         const string ROTOR_II = "AJDKSIRUXBLHWTMCQGZNPYFVOE";
         const string ROTOR_III = "BDFHJLCPRTXVZNYEIWGAKMUSQO";
-        const string ROTOR_IV = "ESOVPZJAYQUIXHLCKTNWGFMRB";
-        const string ROTOR_V = "VZBRGITYUPSDXNLHKJYTCQEMWA";
+        const string ROTOR_IV = "ESOVPZJAYQUIRHXLNFTGKDCMWB";
+        const string ROTOR_V = "VZBRGITYUPSDNHLXAWMJQOFECK";
         const string ROTOR_VI = "JPGVOUMFYQBENHZRDKASXLICTW";
         const string ROTOR_VII = "NZJHGRCXMYSWBOUFAIVLPEKQDT";
         const string ROTOR_VIII = "FKQHTLXOCBJSPDZRAMEWNIUYGV";
@@ -47,11 +47,11 @@ namespace Conundrum.Enigma.Test.Unit
                 { "I", ROTOR_I },
                 { "II", ROTOR_II },
                 { "III", ROTOR_III },
-                { "V", ROTOR_IV },
-                { "VI", ROTOR_V },
-                { "VII", ROTOR_VI },
-                { "VIII", ROTOR_VII },
-                { "IX", ROTOR_VIII },
+                { "IV", ROTOR_IV },
+                { "V", ROTOR_V },
+                { "VI", ROTOR_VI },
+                { "VII", ROTOR_VII },
+                { "VIII", ROTOR_VIII },
                 { "A", REFLECTOR_A },
                 { "B", REFLECTOR_B },
                 { "C", REFLECTOR_C }

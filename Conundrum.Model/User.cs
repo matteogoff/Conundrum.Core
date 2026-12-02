@@ -1,5 +1,3 @@
-using MongoDB.Bson;
-
 namespace Conundrum.Model
 {
     [Serializable]
@@ -10,27 +8,27 @@ namespace Conundrum.Model
         /// <summary>
         /// Gets or sets the unique identifier for the object.
         /// </summary>
-        public ObjectId Id { get; set; }
+        public string? Id { get; set; }
 
         /// <summary>
         /// Gets or sets the Azure Active Directory Object Id for SSO linkage.
         /// </summary>
-        public string AzureAdObjectId { get; set; }
+        public string AzureAdObjectId { get; set; } = string.Empty;
 
         /// <summary>
         /// Gets or sets the user's display name from Azure AD.
         /// </summary>
-        public string DisplayName { get; set; }
+        public string DisplayName { get; set; } = string.Empty;
 
         /// <summary>
         /// Gets or sets the user's email address from Azure AD.
         /// </summary>
-        public string Email { get; set; }
+        public string Email { get; set; } = string.Empty;
 
         /// <summary>
         /// Gets or sets the user's profile picture URL from Azure AD.
         /// </summary>
-        public string ProfilePictureUrl { get; set; }
+        public string ProfilePictureUrl { get; set; } = string.Empty;
 
         // Implementation of IContainerCollection.CollectionName
         public string CollectionName { get; } = COLLECTION_NAME;

@@ -19,8 +19,19 @@ namespace Conundrum.Ceasar
         {
             this.keyMap = key.ToCharArray();
             this.length = key.Length;
+            this.startingPosition = startingPosition;
             this.position = startingPosition - 'A';
             this.name = name;
+        }
+
+        /// <summary>
+        /// Creates a Caesar machine from persisted settings.
+        /// </summary>
+        /// <param name="settings">The Caesar machine settings.</param>
+        /// <exception cref="ArgumentNullException">Thrown if <paramref name="settings"/> is <see langword="null"/>.</exception>
+        public CeasarMachine(CeasarMachineSetting settings)
+            : this((settings ?? throw new ArgumentNullException(nameof(settings))).Map, settings.StartingPosition, settings.Name)
+        {
         }
 
         #region Properties
@@ -43,13 +54,18 @@ namespace Conundrum.Ceasar
                 return input;
             }
 
+            int inputIndex = input - 'A'; // Convert input character to its index in the alphabet
+            if (inputIndex < 0 || inputIndex >= this.length)
+            {
+                throw new ArgumentException($"Character '{input}' is outside the key alphabet and is not a bypass character.", nameof(input));
+            }
+
             Debug.WriteLine($"CeasarMachine beginning encoding {input}");
 
             // Rotate the rotors before encoding
             this.Rotate();
 
             // Encode the character
-            int inputIndex = input - 'A'; // Convert input character to its index in the alphabet
             int encodedIndex = (inputIndex + this.position) % this.length; // Apply the Caesar cipher shift
             char result = this.keyMap[encodedIndex]; // Map the result back to a character using the keyMap
 
@@ -83,6 +99,7 @@ namespace Conundrum.Ceasar
             return new CeasarMachineSetting
             {
                 Map = new string(this.keyMap),
+                Type = CeasarMachineSetting.MachineType,
                 StartingPosition = this.startingPosition,
                 Name = this.name
             };
