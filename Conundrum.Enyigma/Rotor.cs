@@ -67,11 +67,16 @@ namespace Conundrum.Enigma
             this.notches = json.Notches.ToCharArray();
         }
 
+        /// <summary>
+        /// Create a new rotor for an Enigma machine from persisted settings.
+        /// </summary>
+        /// <param name="settings">The rotor settings. When <see cref="RotorSetting.Position"/> is <see langword="null"/>
+        /// the rotor starts at <see cref="RotorSetting.StartingPosition"/>; otherwise it resumes at that position.</param>
         public Rotor(RotorSetting settings)
         {
             // Initialize the rotor properties based on the provided settings
             this.startingPosition = settings.StartingPosition;
-            this.position = settings.Position;
+            this.position = settings.Position ?? settings.StartingPosition - 'A';
             this.name = settings.Name;
             this.rotorMap = settings.Map.ToCharArray();
             this.length = rotorMap.Length;

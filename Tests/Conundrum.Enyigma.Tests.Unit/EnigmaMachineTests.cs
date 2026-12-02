@@ -1,21 +1,14 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Conundrum.Model;
 using Conundrum.Crypto;
 using Conundrum.Enigma;
 using Xunit;
-using Newtonsoft.Json;
 
 namespace Conundrum.Enigma.Test.Unit
 {
     public class EnigmaMachineTests
     {
-
-
-
-
-
-
 
         [Fact]
         public void OneRotor_Encode_ShouldReturnExpectedOutput()
@@ -58,9 +51,6 @@ namespace Conundrum.Enigma.Test.Unit
             // Assert
             Assert.Equal('K', rotors[0].Forward('A'));
         }
-
-
-
 
         [Fact]
         public void TriRotor_Encode_ShouldReturnExpectedOutput()
@@ -172,7 +162,6 @@ namespace Conundrum.Enigma.Test.Unit
             Assert.Equal(message, decodedMessage);
         }
 
-
         [Fact]
         public void OneRotor_EncodeDecode_ShouldReturnAllCHaracters()
         {
@@ -222,22 +211,5 @@ namespace Conundrum.Enigma.Test.Unit
             // Assert
             Assert.Equal(message, decodedMessage);
         }
-
-
-        //[Fact]
-        //public void EnigmaMachine_GetSettings_ShouldReturnInitalState()
-        //{
-        //    //Arrange
-        //    ICipherMachine target = EnigmaConstants.GetEnigmaMachine(rotors: ["I", "II", "III"], reflector: "A", plugboard: null);
-
-
-        //}
-
-        //[Fact]
-        //public void EnigmaMachine_GetSettings_CanSerilaize()
-        //{
-
-        
-        //}
     }
 }

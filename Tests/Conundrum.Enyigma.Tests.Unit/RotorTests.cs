@@ -1,6 +1,7 @@
-using System;
+﻿using System;
 using Xunit;
 using Conundrum.Enigma;
+using Conundrum.Model;
 
 namespace Conundrum.Enigma.Test.Unit
 {
@@ -314,5 +315,18 @@ namespace Conundrum.Enigma.Test.Unit
             Assert.True(alsoRotate);
         }
 
+        [Fact]
+        public void Rotor_FromSettingWithoutPosition_ShouldStartAtStartingPosition()
+        {
+            // Arrange
+            var settings = new RotorSetting { Name = "I", Map = "EKMFLGDQVZNTOWYHXUSPAIBRCJ", Notches = "Q", StartingPosition = 'C' };
+
+            // Act
+            var rotor = new Rotor(settings);
+
+            // Assert
+            Assert.Equal('C', rotor.Position);
+            Assert.Equal('C', rotor.StartingPosition);
+        }
     }
 }

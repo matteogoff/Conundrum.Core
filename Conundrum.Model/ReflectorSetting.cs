@@ -9,11 +9,11 @@
         /// <summary>
         /// Gets or sets the mapping configuration for the reflector.
         /// </summary>
-        public string Map { get; set; }
+        public string Map { get; set; } = string.Empty;
 
         /// <summary>
         /// Gets or sets the name of the reflector.
         /// </summary>
-        public string Name { get; set; }
+        public string Name { get; set; } = string.Empty;
     }
 }

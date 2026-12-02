@@ -19,9 +19,32 @@ namespace Conundrum.Ceasar
         {
             this.keyMap = key.ToCharArray();
             this.length = key.Length;
+            this.startingPosition = startingPosition;
             this.position = startingPosition - 'A';
             this.name = name;
         }
+
+        /// <summary>
+        /// Creates a Caesar machine from persisted settings.
+        /// </summary>
+        /// <param name="settings">The Caesar machine settings.</param>
+        /// <exception cref="ArgumentNullException">Thrown if <paramref name="settings"/> is <see langword="null"/>.</exception>
+        public CeasarMachine(CeasarMachineSetting settings)
+            : this((settings ?? throw new ArgumentNullException(nameof(settings))).Map, settings.StartingPosition, settings.Name)
+        {
+        }
+
+        #region Properties
+
+        /// <summary>
+        /// Gets the current position of the cipher machine.
+        /// </summary>
+        public char Position
+        {
+            get => (char)(this.position + 'A');
+        }
+
+        #endregion Properties
 
         public char Encode(char input)
         {
@@ -31,13 +54,18 @@ namespace Conundrum.Ceasar
                 return input;
             }
 
+            int inputIndex = input - 'A'; // Convert input character to its index in the alphabet
+            if (inputIndex < 0 || inputIndex >= this.length)
+            {
+                throw new ArgumentException($"Character '{input}' is outside the key alphabet and is not a bypass character.", nameof(input));
+            }
+
             Debug.WriteLine($"CeasarMachine beginning encoding {input}");
 
             // Rotate the rotors before encoding
             this.Rotate();
 
             // Encode the character
-            int inputIndex = input - 'A'; // Convert input character to its index in the alphabet
             int encodedIndex = (inputIndex + this.position) % this.length; // Apply the Caesar cipher shift
             char result = this.keyMap[encodedIndex]; // Map the result back to a character using the keyMap
 
@@ -65,15 +93,30 @@ namespace Conundrum.Ceasar
         /// <summary>
         /// Returns the settings of the cipher machine.
         /// </summary>
-        public CipherSettingBase GetSettings()
+        public ICipherSetting GetSettings()
         {
             // Assuming a basic implementation for demonstration purposes.
             return new CeasarMachineSetting
             {
                 Map = new string(this.keyMap),
+                Type = CeasarMachineSetting.MachineType,
                 StartingPosition = this.startingPosition,
                 Name = this.name
             };
+        }
+        /// <summary>
+        /// Lists the current positions of the rotors.
+        /// </summary>
+        /// <returns>A list of characters where each entry is a Rotors current position.</returns>
+        public Dictionary<string, char> GetPositions()
+        {
+            Dictionary<string, char> result = new Dictionary<string, char>();
+
+            Debug.WriteLine($"Ceasar cipher is at position {this.Position}");
+            result.Add("Ceasar", this.Position);
+            
+
+            return result;
         }
     }
 

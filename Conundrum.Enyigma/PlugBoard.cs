@@ -15,7 +15,7 @@ namespace Conundrum.Enigma
     public class PlugBoard : IEnumerable<KeyValuePair<char, char>>
     {
 
-        //? Create a way to map a lis of entries where char 1 maps to char 2 and vise versa
+        // Bidirectional map: every pair is stored as both a → b and b → a.
         private Dictionary<char, char> _map = new Dictionary<char, char>();
 
         /// <summary>
@@ -26,13 +26,22 @@ namespace Conundrum.Enigma
         /// <summary>
         /// Creates a new plugboard for the Enigma machine.
         /// </summary>
-        /// <param name="settings"></param>
-        /// <exception cref="ArgumentException"></exception>
-        public PlugBoard(PlugBoardSetting settings) 
+        /// <param name="settings">The plugboard pairs; <see langword="null"/> creates an empty plugboard.</param>
+        /// <exception cref="ArgumentException">Thrown if a pair is malformed or reuses a character.</exception>
+        public PlugBoard(PlugBoardSetting? settings)
         {
-            foreach (var entry in settings?.PlugBoard)
+            if (settings == null)
             {
-                this.Add(entry.Key, entry.Value);
+                return;
+            }
+
+            foreach (var pair in settings.Pairs)
+            {
+                if (pair == null || pair.Length != 2)
+                {
+                    throw new ArgumentException($"Invalid plugboard pair '{pair}'");
+                }
+                this.Add(pair[0], pair[1]);
             }
         }
 
@@ -105,12 +114,17 @@ namespace Conundrum.Enigma
         }
 
         /// <summary>
-        /// 
+        /// Gets the plugboard settings, emitting each pair once.
         /// </summary>
-        /// <returns></returns>
+        /// <returns>A <see cref="PlugBoardSetting"/> describing the configured pairs.</returns>
         public Model.PlugBoardSetting GetSettings()
         {
-            return new Model.PlugBoardSetting(_map);
+            var settings = new Model.PlugBoardSetting();
+            foreach (var entry in _map.Where(e => e.Key < e.Value).OrderBy(e => e.Key))
+            {
+                settings.Add(entry.Key, entry.Value);
+            }
+            return settings;
         }
 
         public IEnumerator<KeyValuePair<char, char>> GetEnumerator()

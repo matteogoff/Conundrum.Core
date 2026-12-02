@@ -14,6 +14,9 @@ namespace Conundrum.Enigma
     {
         private readonly string _name;
 
+        // The settings this machine was built from, if any; used to preserve identity fields in GetSettings.
+        private readonly EnigmaMachineSetting? _source;
+
         // List of rotors used in the Enigma machine for encoding.
         private readonly List<Rotor> _rotors;
 
@@ -24,7 +27,7 @@ namespace Conundrum.Enigma
         private readonly PlugBoard _plugboard;
 
         // Constructor to initialize the Enigma machine with rotors, reflector, and plugboard settings.
-        public EnigmaMachine(List<Rotor> rotors, Reflector reflector, PlugBoard plugboard)
+        public EnigmaMachine(List<Rotor> rotors, Reflector reflector, PlugBoard? plugboard, List<char>? byPassCharacters = null)
         {
             if(rotors == null || rotors.Count == 0)
             {
@@ -35,6 +38,7 @@ namespace Conundrum.Enigma
                 throw new ArgumentNullException(nameof(reflector));
             }
 
+            _name = string.Empty;
             _rotors = rotors;
             _reflector = reflector;
 
@@ -45,6 +49,10 @@ namespace Conundrum.Enigma
             else
             {
                 _plugboard = new PlugBoard();
+            }
+            if (byPassCharacters != null)
+            {
+                this.ByPassCharacters.AddRange(byPassCharacters);
             }
         }
 
@@ -62,11 +70,12 @@ namespace Conundrum.Enigma
             {
                 throw new ArgumentNullException(nameof(settings.Reflector));
             }
-            else if (String.IsNullOrEmpty(settings.Type) || settings.Type != "Enigma")
+            else if (settings.Type != EnigmaMachineSetting.MachineType)
             {
-                throw new ArgumentNullException(nameof(settings.Type));
+                throw new ArgumentException($"Expected setting type '{EnigmaMachineSetting.MachineType}' but was '{settings.Type}'.", nameof(settings));
             }
 
+            this._source = settings;
             this._name = settings.Name;
             this._rotors = new List<Rotor>();
             foreach (var rotor in settings.Rotors)
@@ -77,6 +86,11 @@ namespace Conundrum.Enigma
             this._reflector = new Reflector(settings.Reflector);
 
             this._plugboard = new PlugBoard(settings.Plugboard);
+
+            if (settings.BypassCharacters != null)
+            {
+                this.ByPassCharacters.AddRange(settings.BypassCharacters);
+            }
         }
 
         // Encodes a single character using the Enigma machine's configuration.
@@ -86,6 +100,11 @@ namespace Conundrum.Enigma
             {
                 Debug.WriteLine($"Bypassing character {input}");
                 return input;
+            }
+
+            if (input < 'A' || input > 'Z')
+            {
+                throw new ArgumentException($"Character '{input}' is not an uppercase letter A-Z or a bypass character.", nameof(input));
             }
 
             Debug.WriteLine($"EnigmaMachine beginning encoding {input}");
@@ -145,18 +164,42 @@ namespace Conundrum.Enigma
             }
         }
 
-
-        public CipherSettingBase GetSettings()
+        /// <summary>
+        /// Gets the settings of the cipher machine.
+        /// </summary>
+        /// <returns>A data model of the cipher machines current settings. Identity fields (Id, Date, Summary)
+        /// are carried over from the settings the machine was built from, so the result can be persisted as an update.</returns>
+        public ICipherSetting GetSettings()
         {
             var settings = new EnigmaMachineSetting
             {
+                Id = this._source?.Id,
+                Date = this._source?.Date ?? default,
+                Summary = this._source?.Summary,
                 Name = this._name,
-                Type = "Enigma",
                 Rotors = this._rotors.Select(r => r.GetSettings()).ToList(),
                 Reflector = this._reflector.GetSettings(),
-                Plugboard = this._plugboard.GetSettings() 
+                Plugboard = this._plugboard.GetSettings(),
+                BypassCharacters = new List<char>(this.ByPassCharacters)
             };
             return settings;
+        }
+
+        /// <summary>
+        /// Lists the current positions of the rotors.
+        /// </summary>
+        /// <returns>Each rotor's current position, keyed by <c>"{index}:{name}"</c> so rotors sharing a name stay distinct.</returns>
+        public Dictionary<string, char> GetPositions()
+        {
+            Dictionary<string, char> result = new Dictionary<string, char>();
+            for (int i = 0; i < _rotors.Count; i++)
+            {
+                var rotor = _rotors[i];
+                Debug.WriteLine($"Rotor {rotor.Name} is at position {rotor.Position}");
+                result.Add($"{i}:{rotor.Name}", rotor.Position);
+            }
+
+            return result;
         }
 
     }

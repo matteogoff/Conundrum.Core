@@ -9,7 +9,7 @@
         /// <summary>
         ///  The name of the rotor, accessible publicly for identification purposes.
         /// </summary>
-        public string Name { get; set; }
+        public string Name { get; set; } = string.Empty;
 
         /// <summary>
         // The starting position of the rotor, represented as a character.
@@ -17,9 +17,9 @@
         public char StartingPosition { get; set; } = 'A';
 
         /// <summary>
-        // The current position of the rotor, represented as an integer.
+        /// The current (0-based) position of the rotor, or <c>null</c> to start at <see cref="StartingPosition"/>.
         /// </summary>
-        public int Position { get; set; }
+        public int? Position { get; set; }
 
         /// <summary>
         // The ring setting of the rotor, used to configure encryption behavior.
