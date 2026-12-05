@@ -30,6 +30,11 @@ namespace Conundrum.Model
         /// </summary>
         public string ProfilePictureUrl { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Gets or sets when the preset settings were copied into the user's account, or <see langword="null"/> if they have not been.
+        /// </summary>
+        public DateTimeOffset? PresetsCopiedAt { get; set; }
+
         // Implementation of IContainerCollection.CollectionName
         public string CollectionName { get; } = COLLECTION_NAME;
     }
