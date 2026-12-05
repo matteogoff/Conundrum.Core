@@ -33,6 +33,12 @@ namespace Conundrum.Model
         /// </summary>
         public string? Summary { get; set; }
 
+        /// <summary>
+        /// The id of the user who owns the setting, or <see langword="null"/> for a preset template that is
+        /// copied into each user's account rather than used directly.
+        /// </summary>
+        public string? OwnerUserId { get; set; }
+
         // Implementation of IContainerCollection.CollectionName
         public string CollectionName { get; } = COLLECTION_NAME;
     }
