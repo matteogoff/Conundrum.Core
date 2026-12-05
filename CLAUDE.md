@@ -37,7 +37,9 @@ before renaming or changing signatures:
 - **`Conundrum.Enyigma/`** (`Conundrum.Enigma`): `EnigmaMachine`, `Rotor`,
   `Reflector`, `PlugBoard` and `EnigmaSettingValidator`. References `Crypto`
   and `Model`.
-- **`Tests/`**: one xUnit project per cipher.
+- **`Tests/`**: one xUnit unit-test project per cipher, plus
+  `Conundrum.Core.Tests.Integration` for cross-project flows (Model → JSON →
+  machine → encode/decode, the `Type` discriminator, mid-message resume).
 
 ## Naming traps
 
@@ -78,9 +80,17 @@ dotnet test  Conundrum.Core.sln
 
 - Every project targets **.NET 8** with `ImplicitUsings` and `Nullable` enabled.
   Don't add `using` lines that implicit usings already cover.
-- CI: `.github/workflows/dotnet.yml` builds and tests on every push and PR to
-  `master`. `CI-RunUnitTests.yml` triggers on PRs to `main`, a branch that
-  doesn't exist, so it never runs.
+- CI: `.github/workflows/ci.yml` runs on every push and PR to `main` or `dev`:
+  a `Build` job for the solution, a matrix `test` job (one leg per test
+  project, labelled "Unit tests (…)" / "Integration tests (…)") that uploads
+  TRX + coverage artifacts, and a `CI passed` job that fans them in. `CI
+  passed` is the only required status check, so add new test projects to the
+  matrix, not to the ruleset.
+- Branch rules: `main` is PR-only with `CI passed` required and no bypass;
+  `dev` only blocks deletion and force-push. The JSON in `.github/rulesets/` is
+  the source of truth; see its README to re-apply with `gh api`.
+- Default branch is `main` (renamed from `master`). Work on `dev`, PR into
+  `main`.
 - `Tests/Conundrum.Enyigma.Tests.Unit/scenarios.json` isn't referenced by any
   test, and its plugboard shape (`Key`/`Value`) is out of date. Don't treat it
   as a fixture format.
