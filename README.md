@@ -27,6 +27,7 @@ target **.NET 8** with `ImplicitUsings` and `Nullable` enabled.
 | `Conundrum.Enigma` | `Conundrum.Enyigma/` | `EnigmaMachine`, its parts (`Rotor`, `Reflector`, `PlugBoard`) and `EnigmaSettingValidator`. |
 | `Conundrum.Ceasar.Test.Unit` | `Tests/Conundrum.Ceasar.Test.Unit/` | Tests for the Caesar machine. |
 | `Conundrum.Enigma.Test.Unit` | `Tests/Conundrum.Enyigma.Tests.Unit/` | Tests for the Enigma machine, its parts, settings round trips and the validator. |
+| `Conundrum.Core.Tests.Integration` | `Tests/Conundrum.Core.Tests.Integration/` | Cross-project tests: settings → JSON → machine → encode/decode, mid-message resume, and the `Type` discriminator across ciphers. |
 
 > **Spelling:** the Enigma project's folder is `Conundrum.Enyigma`, but the
 > project, assembly and namespace are `Conundrum.Enigma`. The Caesar project is
@@ -163,8 +164,11 @@ Tests use **xUnit**. The Enigma test project reaches `internal` members of
 `Rotor` through `[assembly: InternalsVisibleTo("Conundrum.Enigma.Test.Unit")]`
 in `Conundrum.Enyigma/AssemblyInfo.cs`.
 
-GitHub Actions (`.github/workflows/dotnet.yml`) restores, builds and tests on
-every push and pull request to `master`.
+GitHub Actions (`.github/workflows/ci.yml`) builds the solution and runs the
+unit and integration test projects as separate jobs on every push and pull
+request to `main` or `dev`. Test results (TRX + coverage) are uploaded as
+artifacts. The **CI passed** job is the status check required to merge into
+`main`; the branch rulesets live in [`.github/rulesets/`](.github/rulesets/).
 
 ## Usage
 
