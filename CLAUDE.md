@@ -34,9 +34,11 @@ before renaming or changing signatures:
   `CipherBase`. References `Model`.
 - **`Conundrum.Ceasar/`** (`Conundrum.Ceasar`): `CeasarMachine`. References
   `Crypto` and `Model`.
-- **`Conundrum.Enyigma/`** (`Conundrum.Enigma`): `EnigmaMachine`, `Rotor`,
-  `Reflector`, `PlugBoard` and `EnigmaSettingValidator`. References `Crypto`
-  and `Model`.
+- **`Conundrum.Enyigma/`** (`Conundrum.Enigma`): `EnigmaMachine` and its
+  parts (`EntryWheel`, `Rotor`, `Reflector`, `PlugBoard`, `UhrPlugboard`,
+  `UkwD`, `LeverStepper`/`CogWheelStepper`), the model catalog in `Catalog/`
+  (namespace `Conundrum.Enigma.Catalog`), `EnigmaSettingUpgrader` and
+  `EnigmaSettingValidator`. References `Crypto` and `Model`.
 - **`Tests/`**: one xUnit unit-test project per cipher, plus
   `Conundrum.Core.Tests.Integration` for cross-project flows (Model → JSON →
   machine → encode/decode, the `Type` discriminator, mid-message resume).
@@ -107,19 +109,31 @@ dotnet test  Conundrum.Core.sln
   its own output. This is the key invariant, and the server's encrypt API
   depends on it. **Caesar is not reciprocal.** Don't write symmetry tests for
   it, and don't describe it as decoding by re-encoding.
-- **Rotor stepping:** `rotors[0]` steps on every key press and is first in the
-  forward pass. `Rotor.Rotate()` returns `true` (carry to the next rotor) when
-  the rotor *lands on* a notch letter.
-- **Known simplifications:** `RingSetting` is stored and validated but ignored
-  by the engine (`Rotor.GetSettings()` emits `0`); there is no double-stepping;
-  and the rotor offset is applied only on entry. Changing any of these changes
-  the ciphertext for stored settings, so treat that as a deliberate,
-  coordinated change, not a drive-by fix.
-- **`GetPositions()`** keys: Enigma uses `"{index}:{name}"` so duplicate rotor
-  names don't collide; Caesar uses `"Ceasar"`.
-- **`EnigmaMachine.GetSettings()`** carries `Id`, `Date` and `Summary` over from
-  the setting it was built from (so the result saves as an update) and emits
-  each rotor's *current* `Position`.
+- **Historical accuracy is tested.** `HistoricalVectorTests` decrypts
+  authentic messages and simulator outputs for every catalog model (sources:
+  the app repo's `docs/ui/enigma-models-reference.md` §9). Any change that
+  breaks one is a bug in the change, not in the vector.
+- **No model-specific code in `EnigmaMachine`.** Model differences live in the
+  catalog data and in the parts (`IEntryWheel`, `IStepper`, `IReflector`,
+  `IPlugboard`). A new model is a catalog entry, plus a new part only if its
+  mechanism is new.
+- **Rotor order is left to right** (slow to fast; the M4's Greek wheel first)
+  whenever `EnigmaMachineSetting.Model` is set. A setting with no `Model` is
+  *legacy*: rotors right to left. `EnigmaSettingUpgrader` converts it to
+  `Custom`, and the machine constructor does so automatically. Never write a
+  new setting without `Model`.
+- **Stepping:** `RotorSetting.Notches` are *turnover* letters (window letters):
+  a rotor at one steps its left neighbour on the next key press. The lever
+  stepper double-steps the middle rotor; the cog-wheel stepper (Zählwerk G) is
+  an odometer that also drives the reflector. Ring settings apply, and the
+  offset `position − ring` applies on entry and exit of every wheel.
+- **`GetPositions()`** keys: Enigma uses `"{index}:{name}"`, indexed left to
+  right, so duplicate rotor names don't collide, plus `"Reflector:{name}"` for
+  a settable reflector; Caesar uses `"Ceasar"`.
+- **`EnigmaMachine.GetSettings()`** carries `Id`, `Date`, `Summary` and
+  `OwnerUserId` over from the setting it was built from (so the result saves as
+  an update), always emits the current shape (`Model` set, rotors left to
+  right), and emits each wheel's *current* `Position`.
 
 ## Model conventions
 
@@ -178,6 +192,16 @@ dotnet test  Conundrum.Core.sln
    - Reference the project in `conundrum-ui-angular.Server.csproj`.
    - Register a BSON class map with its discriminator in `MongoMappings.cs`.
    - Extend the DTO, the mapper and the factory.
+
+### A new Enigma model
+
+1. Add an `EnigmaModels` id and an `EnigmaModelDefinition` to
+   `Catalog/EnigmaCatalog.cs`, with wirings checked against two sources.
+2. If its mechanism is new (another stepping rule, entry wheel or reflector
+   behaviour), add a part implementing the matching interface instead of
+   branching in `EnigmaMachine`.
+3. Add its vectors to `HistoricalVectorTests`; `EveryModel_DecodesItsOwnOutput`
+   and `Catalog_EveryWiringIsValid` pick it up automatically.
 
 ### A new Enigma component or setting
 

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Conundrum.Crypto;
 using Conundrum.Enigma;
+using Conundrum.Enigma.Catalog;
 using Conundrum.Model;
 
 namespace Conundrum.Core.Tests.Integration
@@ -20,6 +21,7 @@ namespace Conundrum.Core.Tests.Integration
             Date = new DateOnly(2026, 1, 2),
             Name = "Enigma I",
             Summary = "Rotors I-II-III, reflector B",
+            Model = EnigmaModels.EnigmaI,
             Rotors =
             {
                 new RotorSetting { Name = "I", Map = "EKMFLGDQVZNTOWYHXUSPAIBRCJ", Notches = "Q", StartingPosition = 'A' },

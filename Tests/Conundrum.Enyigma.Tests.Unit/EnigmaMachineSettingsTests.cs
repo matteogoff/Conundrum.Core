@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Conundrum.Model;
+using Conundrum.Enigma.Catalog;
 
 namespace Conundrum.Enigma.Test.Unit
 {
@@ -15,6 +16,7 @@ namespace Conundrum.Enigma.Test.Unit
             Date = new DateOnly(2026, 1, 2),
             Name = "Enigma I",
             Summary = "Rotors I-II-III, reflector B",
+            Model = EnigmaModels.EnigmaI,
             Rotors =
             {
                 new RotorSetting { Name = "I", Map = "EKMFLGDQVZNTOWYHXUSPAIBRCJ", Notches = "Q", StartingPosition = 'A' },
