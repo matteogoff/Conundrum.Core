@@ -1,18 +1,27 @@
-﻿using System;
 using System.Collections;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Conundrum.Model;
 
 namespace Conundrum.Enigma
 {
     /// <summary>
+    /// The plugboard position in the signal path: swaps letters on the way in and on the way out.
+    /// </summary>
+    public interface IPlugboard
+    {
+        /// <summary>Maps a key on its way from the keyboard to the entry wheel.</summary>
+        char Forward(char key);
+
+        /// <summary>Maps a letter on its way from the entry wheel to the lampboard.</summary>
+        char Backward(char letter);
+
+        /// <summary>Gets the plugboard pairs.</summary>
+        PlugBoardSetting GetSettings();
+    }
+
+    /// <summary>
     /// Represents the plugboard of the Enigma machine.
     /// </summary>
-    public class PlugBoard : IEnumerable<KeyValuePair<char, char>>
+    public class PlugBoard : IPlugboard, IEnumerable<KeyValuePair<char, char>>
     {
 
         // Bidirectional map: every pair is stored as both a → b and b → a.
@@ -101,7 +110,7 @@ namespace Conundrum.Enigma
                 // Return the mapped character
                 return _map[input];
             }
-            else if(_map.ContainsValue(input))
+            else if (_map.ContainsValue(input))
             {
                 // Find the key that maps to the character
                 return _map.FirstOrDefault(x => x.Value == input).Key;
@@ -112,6 +121,14 @@ namespace Conundrum.Enigma
                 return input;
             }
         }
+
+        /// <inheritdoc />
+        /// <remarks>Cables are reciprocal, so this is the same as <see cref="Map"/>.</remarks>
+        public char Forward(char key) => this.Map(key);
+
+        /// <inheritdoc />
+        /// <remarks>Cables are reciprocal, so this is the same as <see cref="Map"/>.</remarks>
+        public char Backward(char letter) => this.Map(letter);
 
         /// <summary>
         /// Gets the plugboard settings, emitting each pair once.
@@ -137,6 +154,6 @@ namespace Conundrum.Enigma
             return GetEnumerator();
         }
 
- 
+
     }
 }

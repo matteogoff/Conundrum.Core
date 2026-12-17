@@ -47,7 +47,7 @@ namespace Conundrum.Enigma.Test.Unit
             var reflector = new Reflector(map);
 
             // Act & Assert
-            Assert.Throws<IndexOutOfRangeException>(() => reflector.Reflect('1'));
+            Assert.Throws<ArgumentOutOfRangeException>(() => reflector.Reflect('1'));
         }
 
         [Fact]
