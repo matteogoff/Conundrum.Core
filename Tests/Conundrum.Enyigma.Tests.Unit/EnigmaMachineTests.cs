@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Conundrum.Model;
 using Conundrum.Crypto;
@@ -18,7 +18,7 @@ namespace Conundrum.Enigma.Test.Unit
             {           // "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
                 new Rotor("EKMFLGDQVZNTOWYHXUSPAIBRCJ", "A")
             };
-                                       // "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+            // "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
             var reflector = new Reflector("YRUHQSLDPXNGOKMIEBFZCWVJAT");
             var plugboard = new PlugBoard(new Dictionary<char, char>
             {
@@ -29,8 +29,8 @@ namespace Conundrum.Enigma.Test.Unit
             // Act
             char result = enigmaMachine.Encode('A');
 
-            // Assert
-            Assert.Equal('L', result);
+            // Assert: the rotor steps to B first; A -> plug B -> rotor L -> reflector G -> rotor O.
+            Assert.Equal('O', result);
         }
 
         [Fact]
@@ -48,8 +48,9 @@ namespace Conundrum.Enigma.Test.Unit
             // Act
             enigmaMachine.Rotate();
 
-            // Assert
-            Assert.Equal('K', rotors[0].Forward('A'));
+            // Assert: at position B the offset applies on entry and exit: W[A + 1] - 1 = K - 1 = J.
+            Assert.Equal('B', rotors[0].Position);
+            Assert.Equal('J', rotors[0].Forward('A'));
         }
 
         [Fact]
@@ -72,8 +73,9 @@ namespace Conundrum.Enigma.Test.Unit
             // Act
             char result = enigmaMachine.Encode('A');
 
-            // Assert
-            Assert.Equal('W', result);
+            // Assert: every rotor is at its turnover (A), so all three step to B before the signal passes.
+            Assert.Equal("BBB", enigmaMachine.Positions);
+            Assert.Equal('H', result);
         }
 
         [Fact]
@@ -93,8 +95,9 @@ namespace Conundrum.Enigma.Test.Unit
             // Act
             enigmaMachine.Rotate();
 
-            // Assert
-            Assert.Equal('K', rotors[0].Forward('A'));
+            // Assert: at position B the offset applies on entry and exit: W[A + 1] - 1 = K - 1 = J.
+            Assert.Equal('B', rotors[0].Position);
+            Assert.Equal('J', rotors[0].Forward('A'));
         }
 
         [Fact]

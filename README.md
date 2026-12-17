@@ -24,7 +24,7 @@ target **.NET 8** with `ImplicitUsings` and `Nullable` enabled.
 | `Conundrum.Model` | `Conundrum.Model/` | Settings models and persistence interfaces. Base layer: no internal or package dependencies. |
 | `Conundrum.Crypto` | `Conundrum.Crypto/` | The `ICipherMachine` contract and the `CipherBase` base class. |
 | `Conundrum.Ceasar` | `Conundrum.Ceasar/` | `CeasarMachine`, a rotating Caesar-shift cipher. |
-| `Conundrum.Enigma` | `Conundrum.Enyigma/` | `EnigmaMachine`, its parts (`Rotor`, `Reflector`, `PlugBoard`) and `EnigmaSettingValidator`. |
+| `Conundrum.Enigma` | `Conundrum.Enyigma/` | `EnigmaMachine`, its parts (`EntryWheel`, `Rotor`, `Reflector`, `PlugBoard`, `UhrPlugboard`, `UkwD`, the steppers), the model catalog (`Catalog/`), `EnigmaSettingUpgrader` and `EnigmaSettingValidator`. |
 | `Conundrum.Ceasar.Test.Unit` | `Tests/Conundrum.Ceasar.Test.Unit/` | Tests for the Caesar machine. |
 | `Conundrum.Enigma.Test.Unit` | `Tests/Conundrum.Enyigma.Tests.Unit/` | Tests for the Enigma machine, its parts, settings round trips and the validator. |
 | `Conundrum.Core.Tests.Integration` | `Tests/Conundrum.Core.Tests.Integration/` | Cross-project tests: settings → JSON → machine → encode/decode, mid-message resume, and the `Type` discriminator across ciphers. |
@@ -71,32 +71,57 @@ or build a fresh machine.
 
 ### The Enigma machine
 
-`EnigmaMachine.Encode` accepts `A`–`Z` and bypass characters. Each letter goes
-through:
+The engine is historically accurate. Every model in the catalog reproduces
+authentic wartime messages and established simulators' output; the test vectors
+are in `Tests/Conundrum.Enyigma.Tests.Unit/HistoricalVectorTests.cs` and their
+sources in the app repo's `docs/ui/enigma-models-reference.md`.
 
-1. **Rotate** the rotor stack. `rotors[0]` steps on every key press. When a
-   rotor steps onto one of its notch letters, the next rotor steps too.
-2. **Plugboard** swap (`PlugBoard.Map`).
-3. **Forward** pass through the rotors, `rotors[0]` first.
-4. **Reflector** (`Reflector.Reflect`).
-5. **Backward** pass through the rotors in reverse order.
-6. **Plugboard** swap again.
+`EnigmaMachine` is assembled from parts and has no model-specific code. Each way
+the models differ is a part behind a small interface:
+
+| Part | Interface | Variants |
+| --- | --- | --- |
+| Entry wheel | `IEntryWheel` | alphabetical (I, M3, M4), keyboard order (commercial, Railway, G), Tirpitz (T) |
+| Stepping | `IStepper` | `LeverStepper` with the middle-rotor double step; `CogWheelStepper` (Zählwerk G: odometer, drives the reflector) |
+| Reflector | `IReflector` | fixed; settable with ring and position; driven (G); rewirable UKW-D (`UkwD` converts key-sheet pairs) |
+| Plugboard | `IPlugboard` | `PlugBoard` (reciprocal cables, or none); `UhrPlugboard` (the 40-position Enigma-Uhr) |
+
+`EnigmaCatalog` lists the models (`EnigmaModels`: `EnigmaI`, `M3`, `M4`, `D`,
+`K`, `SwissK`, `Railway`, `RailwayBP`, `G31`, `G312`, `G260`, `T`) with their
+rotor boxes, reflectors and which variant of each part they use. A setting
+whose `Model` is `Custom` carries its own wirings instead.
+
+Each key press:
+
+1. **Steps** the wheels before the signal passes. A rotor is *at its turnover*
+   while one of its turnover letters (`RotorSetting.Notches`) shows in the
+   window; the next key press then also steps the rotor to its left. With lever
+   stepping a middle rotor at its turnover steps again together with the left
+   rotor (ADU → ADV → AEW → BFX). The M4's Greek wheel never steps.
+2. Passes the signal: plugboard → entry wheel → rotors right to left →
+   reflector → rotors left to right → entry wheel → plugboard. Each rotor and
+   settable reflector applies offset `position − ring` on entry *and* exit.
+
+`EncodeTraced(char)` returns the same result as `Encode` plus what stepped (with
+a double-step flag), the window letters after the key press, and the letter
+after every stage of the signal path, for the UI's signal-path panel.
 
 The reflector pairs letters with each other, so the machine is **reciprocal**: to
 decode, feed the ciphertext through an identically configured machine that has
 been reset to the same starting positions.
 
-This is a simplified Enigma model, so its output does not match a historical
-machine with the same settings. In particular:
+`Rotors` run **left to right** (slow to fast; on the M4 the Greek wheel first).
+`GetPositions()` keys each rotor as `"{index}:{name}"`, indexed left to right,
+such as `"0:I"`, so rotors that share a name stay distinct; a settable reflector
+adds `"Reflector:{name}"`.
 
-- `RingSetting` is stored and validated, but the engine ignores it
-  (`Rotor.GetSettings()` always emits `0`).
-- There is no double-stepping, and a rotor carries when it *arrives* at a notch
-  letter.
-- The rotor offset is applied only on the way into each rotor.
-
-`GetPositions()` keys each rotor as `"{index}:{name}"`, such as `"0:I"`, so
-rotors that share a name stay distinct.
+**Legacy settings.** A setting with no `Model` was written by the old,
+simplified engine and stores its rotors right to left. `EnigmaSettingUpgrader`
+turns it into a `Custom` setting with the rotors left to right, and
+`new EnigmaMachine(setting)` does this automatically. Its ciphertext can differ
+from what the old engine produced, because the old engine had no double step,
+ignored ring settings, applied the rotor offset only on entry, and carried when
+a rotor *arrived* at a notch letter.
 
 ### The Caesar machine
 
@@ -117,10 +142,11 @@ custom converters.
 | Type | Contents |
 | --- | --- |
 | `ICipherSetting` / `CipherSetting` | `Id` (`string?`), `Name`, `Type`, `Date` (`DateOnly`), `Summary`. Collection `"Ciphers"`. |
-| `EnigmaMachineSetting` | `Type = "Enigma"`, `Rotors`, `Reflector`, `Plugboard`, `BypassCharacters`. |
+| `EnigmaMachineSetting` | `Type = "Enigma"`, `Model` (catalog id, `"Custom"`, or `null` for legacy), `Rotors` (left to right), `Reflector`, `Plugboard`, `Uhr`, `BypassCharacters`. |
 | `CeasarMachineSetting` | `Type = "Caesar"`, `Map` (the key), `StartingPosition`. |
-| `RotorSetting` | `Name`, `Map`, `Notches`, `StartingPosition`, `Position` (`int?`), `RingSetting`. |
-| `ReflectorSetting` | `Name`, `Map`. |
+| `RotorSetting` | `Name`, `Map`, `Notches` (turnover letters), `StartingPosition`, `Position` (`int?`), `RingSetting` (0 = ring A). For a catalog model, `Map` and `Notches` may be empty: the catalog supplies them. |
+| `ReflectorSetting` | `Name`, `Map`; for a settable reflector `StartingPosition`, `RingSetting`, `Position` (`int?`); for UKW-D the twelve key-sheet `Pairs`. |
+| `UhrSetting` | `Position` (0–39). The plugboard's ten pairs, in order, are the Uhr cabling. |
 | `PlugBoardSetting` | `Pairs`: two-letter strings such as `["AB", "CD"]`, each swapped both ways. Helpers: `Add`, `ContainsKey`, `ToMap()`, indexer. |
 | `Rotor`, `User` | Stand-alone documents (collections `"Rotors"`, `"Users"`). |
 | `IContainerCollection` | Exposes `CollectionName`, the document collection a model belongs to. |
@@ -139,10 +165,18 @@ the result can be saved as an update.
 which is empty when the setting is valid. It checks:
 
 - the type and name;
-- that every rotor and reflector map is a permutation of `A`–`Z`;
-- that the reflector pairs letters with no letter mapped to itself;
+- for a catalog model: the right number of rotors (plus the M4's Greek wheel)
+  from the model's rotor box with none repeated, a reflector the model takes,
+  maps and turnovers that match the catalog if given, a reflector position
+  only where it is settable, valid UKW-D pairs, a plugboard only where the
+  model has one, and an Enigma-Uhr only on the Enigma I, with exactly ten pairs;
+- for a custom or legacy setting: that every rotor and reflector map is a
+  permutation of `A`–`Z` and the reflector pairs letters with none on itself;
 - position, ring-setting and notch ranges;
-- that plugboard pairs don't overlap.
+- that plugboard pairs don't overlap, with at most 13.
+
+`new EnigmaMachine(setting)` runs the same machine checks (everything but the
+name) and throws `ArgumentException` with the errors.
 
 ### Persistence
 
@@ -181,6 +215,7 @@ artifacts. The **CI passed** job is the status check required to merge into
 ```csharp
 using Conundrum.Enigma;
 
+// Rotors left to right: the last one is the fast rotor.
 var rotors = new List<Rotor>
 {
     new Rotor("EKMFLGDQVZNTOWYHXUSPAIBRCJ", "Q", startingPosition: 'A', name: "I"),
@@ -201,14 +236,22 @@ string plain = new string(cipher.Select(machine.Encode).ToArray());   // "HELLO 
 
 ```csharp
 using Conundrum.Enigma;
+using Conundrum.Enigma.Catalog;
 using Conundrum.Model;
 
+// Operation Barbarossa, 7 July 1941: Enigma I, UKW B, rotors II-IV-V, rings 02 21 12.
 var setting = new EnigmaMachineSetting
 {
-    Name = "Example",
-    Rotors = { new RotorSetting { Name = "I", Map = "EKMFLGDQVZNTOWYHXUSPAIBRCJ", Notches = "Q" } },
-    Reflector = new ReflectorSetting { Name = "B", Map = "YRUHQSLDPXNGOKMIEBFZCWVJAT" },
-    Plugboard = new PlugBoardSetting { Pairs = { "AB", "CD" } },
+    Name = "Barbarossa",
+    Model = EnigmaModels.EnigmaI,
+    Rotors =
+    {
+        new RotorSetting { Name = "II", RingSetting = 1, StartingPosition = 'B' },
+        new RotorSetting { Name = "IV", RingSetting = 20, StartingPosition = 'L' },
+        new RotorSetting { Name = "V", RingSetting = 11, StartingPosition = 'A' },
+    },
+    Reflector = new ReflectorSetting { Name = "B" },
+    Plugboard = new PlugBoardSetting { Pairs = { "AV", "BS", "CG", "DL", "FU", "HZ", "IN", "KM", "OW", "RX" } },
     BypassCharacters = { ' ' },
 };
 
@@ -219,5 +262,6 @@ if (errors.Count > 0)
 }
 
 var machine = new EnigmaMachine(setting);
+var step = machine.EncodeTraced('E');                       // step.Output == 'A', step.Positions == "BLB"
 var saved = (EnigmaMachineSetting)machine.GetSettings();   // persistable, including current positions
 ```
