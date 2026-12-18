@@ -130,10 +130,14 @@ dotnet test  Conundrum.Core.sln
 - **`GetPositions()`** keys: Enigma uses `"{index}:{name}"`, indexed left to
   right, so duplicate rotor names don't collide, plus `"Reflector:{name}"` for
   a settable reflector; Caesar uses `"Ceasar"`.
-- **`EnigmaMachine.GetSettings()`** carries `Id`, `Date`, `Summary` and
-  `OwnerUserId` over from the setting it was built from (so the result saves as
-  an update), always emits the current shape (`Model` set, rotors left to
-  right), and emits each wheel's *current* `Position`.
+- **`EnigmaMachine.GetSettings()`** carries `Id`, `Date`, `Summary`,
+  `OwnerUserId` and `Revision` over from the setting it was built from (so the
+  result saves as an update), always emits the current shape (`Model` set,
+  rotors left to right), and emits each wheel's *current* `Position`.
+  `EnigmaSettingUpgrader` keeps the same identity fields.
+- **`CipherSetting.Revision`** is the edit count the server uses for optimistic
+  concurrency: it defaults to 1, and the persistence layer bumps it. The engine
+  only carries it through.
 
 ## Model conventions
 

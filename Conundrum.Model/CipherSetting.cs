@@ -39,6 +39,13 @@ namespace Conundrum.Model
         /// </summary>
         public string? OwnerUserId { get; set; }
 
+        /// <summary>
+        /// The edit count: 1 when the setting is created, and one more each time it is saved. Clients send back the
+        /// revision they loaded so that a save based on an out-of-date copy can be refused (optimistic concurrency).
+        /// Recording that the setting was used (<see cref="Date"/>) does not change it.
+        /// </summary>
+        public int Revision { get; set; } = 1;
+
         // Implementation of IContainerCollection.CollectionName
         public string CollectionName { get; } = COLLECTION_NAME;
     }
