@@ -229,8 +229,8 @@ namespace Conundrum.Enigma
         /// Gets the settings of the cipher machine.
         /// </summary>
         /// <returns>The current settings, in the current shape (model set, rotors left to right). Identity fields
-        /// (Id, Date, Summary, OwnerUserId) are carried over from the settings the machine was built from, so the
-        /// result can be persisted as an update.</returns>
+        /// (Id, Date, Summary, OwnerUserId, Revision) are carried over from the settings the machine was built
+        /// from, so the result can be persisted as an update.</returns>
         public ICipherSetting GetSettings()
         {
             return new EnigmaMachineSetting
@@ -239,6 +239,7 @@ namespace Conundrum.Enigma
                 Date = this._source?.Date ?? default,
                 Summary = this._source?.Summary,
                 OwnerUserId = this._source?.OwnerUserId,
+                Revision = this._source?.Revision ?? 1,
                 Name = this._name,
                 Model = this._model,
                 Rotors = this._rotors.Select(r => r.GetSettings()).ToList(),

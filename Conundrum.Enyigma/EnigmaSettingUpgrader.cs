@@ -54,6 +54,7 @@ namespace Conundrum.Enigma
                 Name = setting.Name,
                 Summary = setting.Summary,
                 OwnerUserId = setting.OwnerUserId,
+                Revision = setting.Revision,
                 Model = EnigmaModels.Custom,
                 Rotors = rotors,
                 Reflector = setting.Reflector,
