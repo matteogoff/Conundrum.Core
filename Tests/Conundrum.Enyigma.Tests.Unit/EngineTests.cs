@@ -78,6 +78,42 @@ namespace Conundrum.Enigma.Test.Unit
         }
 
         [Fact]
+        public void Upgrade_And_GetSettings_KeepTheRevision()
+        {
+            // Arrange
+            var legacy = new EnigmaMachineSetting
+            {
+                Name = "Legacy",
+                Revision = 7,
+                Rotors = { new RotorSetting { Name = "I", Map = "EKMFLGDQVZNTOWYHXUSPAIBRCJ", Notches = "Q" } },
+                Reflector = new ReflectorSetting { Name = "B", Map = "YRUHQSLDPXNGOKMIEBFZCWVJAT" },
+            };
+
+            // Act
+            var upgraded = EnigmaSettingUpgrader.Upgrade(legacy);
+            var fromMachine = (EnigmaMachineSetting)new EnigmaMachine(legacy).GetSettings();
+
+            // Assert
+            Assert.Equal(7, upgraded.Revision);
+            Assert.Equal(7, fromMachine.Revision);
+            Assert.Equal(1, new EnigmaMachineSetting().Revision);
+        }
+
+        [Fact]
+        public void UhrCodeTables_CoverTheAlphabetOncePerTable()
+        {
+            // Act
+            var tens = string.Concat(UhrPlugboard.TensCode);
+            var units = string.Concat(UhrPlugboard.UnitsCode);
+
+            // Assert: four tens digits (0-3) and ten units digits, each letter in exactly one group.
+            Assert.Equal(4, UhrPlugboard.TensCode.Count);
+            Assert.Equal(10, UhrPlugboard.UnitsCode.Count);
+            Assert.Equal(Alphabet, new string(tens.OrderBy(c => c).ToArray()));
+            Assert.Equal(Alphabet, new string(units.OrderBy(c => c).ToArray()));
+        }
+
+        [Fact]
         public void LegacySetting_EncodesLikeTheSameEnigmaI()
         {
             // Arrange

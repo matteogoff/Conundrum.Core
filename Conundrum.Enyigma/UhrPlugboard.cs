@@ -19,6 +19,20 @@ namespace Conundrum.Enigma
         /// <summary>The number of dial positions.</summary>
         public const int PositionCount = 40;
 
+        /// <summary>
+        /// The lid table for the first and second letters of the position code: group <c>d</c> holds the letters
+        /// that stand for tens digit <c>d</c> (A–F = 0, G–M = 1, N–S = 2, T–Z = 3).
+        /// </summary>
+        /// <remarks>From 2 Nov 1944 the position was sent as four letters: two for the tens digit, then two for
+        /// the units digit, each letter chosen freely from its group (28 → for example <c>NSUW</c>).</remarks>
+        public static readonly IReadOnlyList<string> TensCode = new[] { "ABCDEF", "GHIJKLM", "NOPQRS", "TUVWXYZ" };
+
+        /// <summary>
+        /// The lid table for the third and fourth letters of the position code: group <c>d</c> holds the letters
+        /// that stand for units digit <c>d</c>.
+        /// </summary>
+        public static readonly IReadOnlyList<string> UnitsCode = new[] { "ABC", "DE", "FGH", "IJ", "KLM", "NO", "PQR", "ST", "UVW", "XYZ" };
+
         // The b-plug number (1-10) whose thick pin sits at white contact 4j.
         private static readonly int[] WhiteAt = { 7, 1, 8, 6, 2, 9, 5, 3, 10, 4 };
 
