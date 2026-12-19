@@ -23,15 +23,14 @@ target **.NET 8** with `ImplicitUsings` and `Nullable` enabled.
 | --- | --- | --- |
 | `Conundrum.Model` | `Conundrum.Model/` | Settings models and persistence interfaces. Base layer: no internal or package dependencies. |
 | `Conundrum.Crypto` | `Conundrum.Crypto/` | The `ICipherMachine` contract and the `CipherBase` base class. |
-| `Conundrum.Ceasar` | `Conundrum.Ceasar/` | `CeasarMachine`, a rotating Caesar-shift cipher. |
+| `Conundrum.Caesar` | `Conundrum.Caesar/` | `CaesarMachine`, a rotating Caesar-shift cipher. |
 | `Conundrum.Enigma` | `Conundrum.Enyigma/` | `EnigmaMachine`, its parts (`EntryWheel`, `Rotor`, `Reflector`, `PlugBoard`, `UhrPlugboard`, `UkwD`, the steppers), the model catalog (`Catalog/`), `EnigmaSettingUpgrader` and `EnigmaSettingValidator`. |
-| `Conundrum.Ceasar.Test.Unit` | `Tests/Conundrum.Ceasar.Test.Unit/` | Tests for the Caesar machine. |
+| `Conundrum.Caesar.Test.Unit` | `Tests/Conundrum.Caesar.Test.Unit/` | Tests for the Caesar machine. |
 | `Conundrum.Enigma.Test.Unit` | `Tests/Conundrum.Enyigma.Tests.Unit/` | Tests for the Enigma machine, its parts, settings round trips and the validator. |
 | `Conundrum.Core.Tests.Integration` | `Tests/Conundrum.Core.Tests.Integration/` | Cross-project tests: settings → JSON → machine → encode/decode, mid-message resume, and the `Type` discriminator across ciphers. |
 
 > **Spelling:** the Enigma project's folder is `Conundrum.Enyigma`, but the
-> project, assembly and namespace are `Conundrum.Enigma`. The Caesar project is
-> spelled `Ceasar` throughout (folder, project, namespace, classes), while its
+> project, assembly and namespace are `Conundrum.Enigma`. The Caesar machine's
 > persisted type string is `"Caesar"`.
 
 `36-TheEnigmaMachine.pdf` in the repository root is background reading on how
@@ -46,7 +45,7 @@ Conundrum.Model   (no dependencies)
       ▲
 Conundrum.Crypto  (-> Model)
       ▲
-      ├── Conundrum.Ceasar  (-> Crypto, Model)
+      ├── Conundrum.Caesar  (-> Crypto, Model)
       └── Conundrum.Enigma  (-> Crypto, Model)
 ```
 
@@ -125,13 +124,13 @@ a rotor *arrived* at a notch letter.
 
 ### The Caesar machine
 
-`CeasarMachine` is a rotating substitution. Its key is a string of letters (the
+`CaesarMachine` is a rotating substitution. Its key is a string of letters (the
 alphabet is `A` up to the key's length). Each `Encode` steps the position by one
 and returns `key[(input + position) % length]`.
 
 Unlike Enigma, it is **not** reciprocal: putting ciphertext back through the
 machine does not recover the plaintext, and Core has no decode operation for it
-yet. `GetPositions()` returns a single entry keyed `"Ceasar"`.
+yet. `GetPositions()` returns a single entry keyed `"Caesar"`.
 
 ### Settings and validation
 
@@ -143,7 +142,7 @@ custom converters.
 | --- | --- |
 | `ICipherSetting` / `CipherSetting` | `Id` (`string?`), `Name`, `Type`, `Date` (`DateOnly`), `Summary`. Collection `"Ciphers"`. |
 | `EnigmaMachineSetting` | `Type = "Enigma"`, `Model` (catalog id, `"Custom"`, or `null` for legacy), `Rotors` (left to right), `Reflector`, `Plugboard`, `Uhr`, `BypassCharacters`. |
-| `CeasarMachineSetting` | `Type = "Caesar"`, `Map` (the key), `StartingPosition`. |
+| `CaesarMachineSetting` | `Type = "Caesar"`, `Map` (the key), `StartingPosition`. |
 | `RotorSetting` | `Name`, `Map`, `Notches` (turnover letters), `StartingPosition`, `Position` (`int?`), `RingSetting` (0 = ring A). For a catalog model, `Map` and `Notches` may be empty: the catalog supplies them. |
 | `ReflectorSetting` | `Name`, `Map`; for a settable reflector `StartingPosition`, `RingSetting`, `Position` (`int?`); for UKW-D the twelve key-sheet `Pairs`. |
 | `UhrSetting` | `Position` (0–39). The plugboard's ten pairs, in order, are the Uhr cabling. |
@@ -155,7 +154,7 @@ custom converters.
 (0–25) resumes a saved mid-message state.
 
 Machines can be rebuilt from their settings (`new EnigmaMachine(setting)`,
-`new CeasarMachine(setting)`). This gives a full round trip: build, then
+`new CaesarMachine(setting)`). This gives a full round trip: build, then
 `GetSettings()`, then persist, reload and rebuild. `EnigmaMachine.GetSettings()`
 carries `Id`, `Date` and `Summary` over from the setting it was built from, so
 the result can be saved as an update.

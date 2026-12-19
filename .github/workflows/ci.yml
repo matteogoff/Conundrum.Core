@@ -52,8 +52,8 @@ jobs:
       matrix:
         include:
           - suite: Unit
-            name: Conundrum.Ceasar.Test.Unit
-            project: Tests/Conundrum.Ceasar.Test.Unit/Conundrum.Ceasar.Test.Unit.csproj
+            name: Conundrum.Caesar.Test.Unit
+            project: Tests/Conundrum.Caesar.Test.Unit/Conundrum.Caesar.Test.Unit.csproj
           - suite: Unit
             name: Conundrum.Enigma.Test.Unit
             project: Tests/Conundrum.Enyigma.Tests.Unit/Conundrum.Enigma.Test.Unit.csproj
