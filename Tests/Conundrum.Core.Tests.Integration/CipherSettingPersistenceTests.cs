@@ -52,6 +52,7 @@ namespace Conundrum.Core.Tests.Integration
             Name = "Shift",
             Map = Alphabet,
             StartingPosition = 'A',
+            BypassCharacters = { ' ' },
         };
 
         [Fact]
@@ -119,6 +120,36 @@ namespace Conundrum.Core.Tests.Integration
         }
 
         [Fact]
+        public void CaesarSetting_ReloadedMachine_DecodesTheMessage()
+        {
+            // Arrange
+            var json = JsonSerializer.Serialize(CreateCaesarSetting());
+            var ciphertext = EncodeAll(BuildMachine(json), "HELLO WORLD");
+
+            // Act
+            var reloaded = (CaesarMachine)BuildMachine(json);
+            var plaintext = string.Concat(ciphertext.Select(reloaded.Decode));
+
+            // Assert
+            Assert.Equal("IGOPT CVZUN", ciphertext);
+            Assert.Equal("HELLO WORLD", plaintext);
+        }
+
+        [Fact]
+        public void CaesarSetting_StoredBeforeBypassCharacters_StillLoads()
+        {
+            // Arrange
+            var json = $$"""{ "Type": "Caesar", "Name": "Old", "Map": "{{Alphabet}}", "StartingPosition": "A" }""";
+
+            // Act
+            var machine = BuildMachine(json);
+
+            // Assert
+            Assert.Empty(machine.ByPassCharacters);
+            Assert.Equal("IGOPT", EncodeAll(machine, "HELLO"));
+        }
+
+        [Fact]
         public void CaesarSetting_GetSettings_RoundTripsThroughJsonUnchanged()
         {
             // Arrange
@@ -135,6 +166,7 @@ namespace Conundrum.Core.Tests.Integration
             Assert.Equal(original.Name, reloaded.Name);
             Assert.Equal(original.Map, reloaded.Map);
             Assert.Equal(original.StartingPosition, reloaded.StartingPosition);
+            Assert.Equal(original.BypassCharacters, reloaded.BypassCharacters);
         }
     }
 }

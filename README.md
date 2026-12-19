@@ -23,9 +23,9 @@ target **.NET 8** with `ImplicitUsings` and `Nullable` enabled.
 | --- | --- | --- |
 | `Conundrum.Model` | `Conundrum.Model/` | Settings models and persistence interfaces. Base layer: no internal or package dependencies. |
 | `Conundrum.Crypto` | `Conundrum.Crypto/` | The `ICipherMachine` contract and the `CipherBase` base class. |
-| `Conundrum.Caesar` | `Conundrum.Caesar/` | `CaesarMachine`, a rotating Caesar-shift cipher. |
+| `Conundrum.Caesar` | `Conundrum.Caesar/` | `CaesarMachine`, a rotating Caesar-shift cipher, and `CaesarSettingValidator`. |
 | `Conundrum.Enigma` | `Conundrum.Enyigma/` | `EnigmaMachine`, its parts (`EntryWheel`, `Rotor`, `Reflector`, `PlugBoard`, `UhrPlugboard`, `UkwD`, the steppers), the model catalog (`Catalog/`), `EnigmaSettingUpgrader` and `EnigmaSettingValidator`. |
-| `Conundrum.Caesar.Test.Unit` | `Tests/Conundrum.Caesar.Test.Unit/` | Tests for the Caesar machine. |
+| `Conundrum.Caesar.Test.Unit` | `Tests/Conundrum.Caesar.Test.Unit/` | Tests for the Caesar machine, its vectors and the validator. |
 | `Conundrum.Enigma.Test.Unit` | `Tests/Conundrum.Enyigma.Tests.Unit/` | Tests for the Enigma machine, its parts, settings round trips and the validator. |
 | `Conundrum.Core.Tests.Integration` | `Tests/Conundrum.Core.Tests.Integration/` | Cross-project tests: settings → JSON → machine → encode/decode, mid-message resume, and the `Type` discriminator across ciphers. |
 
@@ -128,9 +128,15 @@ a rotor *arrived* at a notch letter.
 alphabet is `A` up to the key's length). Each `Encode` steps the position by one
 and returns `key[(input + position) % length]`.
 
-Unlike Enigma, it is **not** reciprocal: putting ciphertext back through the
-machine does not recover the plaintext, and Core has no decode operation for it
-yet. `GetPositions()` returns a single entry keyed `"Caesar"`.
+Unlike Enigma, it is **not** reciprocal: putting ciphertext back through
+`Encode` does not recover the plaintext. `Decode` does: it steps the position the
+same way and inverts the substitution, so it needs the starting position the
+message was encoded from. `Decode` is on `CaesarMachine`, not `ICipherMachine`,
+because a reciprocal machine has no separate direction. `GetPositions()` returns
+a single entry keyed `"Caesar"`.
+
+With the plain alphabet and start `Z`, the first shift is 0 and the machine is
+the Trithemius cipher.
 
 ### Settings and validation
 
@@ -142,7 +148,7 @@ custom converters.
 | --- | --- |
 | `ICipherSetting` / `CipherSetting` | `Id` (`string?`), `Name`, `Type`, `Date` (`DateOnly`), `Summary`. Collection `"Ciphers"`. |
 | `EnigmaMachineSetting` | `Type = "Enigma"`, `Model` (catalog id, `"Custom"`, or `null` for legacy), `Rotors` (left to right), `Reflector`, `Plugboard`, `Uhr`, `BypassCharacters`. |
-| `CaesarMachineSetting` | `Type = "Caesar"`, `Map` (the key), `StartingPosition`. |
+| `CaesarMachineSetting` | `Type = "Caesar"`, `Map` (the key), `StartingPosition`, `BypassCharacters`. |
 | `RotorSetting` | `Name`, `Map`, `Notches` (turnover letters), `StartingPosition`, `Position` (`int?`), `RingSetting` (0 = ring A). For a catalog model, `Map` and `Notches` may be empty: the catalog supplies them. |
 | `ReflectorSetting` | `Name`, `Map`; for a settable reflector `StartingPosition`, `RingSetting`, `Position` (`int?`); for UKW-D the twelve key-sheet `Pairs`. |
 | `UhrSetting` | `Position` (0–39). The plugboard's ten pairs, in order, are the Uhr cabling. |
@@ -176,6 +182,13 @@ which is empty when the setting is valid. It checks:
 
 `new EnigmaMachine(setting)` runs the same machine checks (everything but the
 name) and throws `ArgumentException` with the errors.
+
+`CaesarSettingValidator.Validate(setting)` does the same for Caesar settings. It
+checks the type and name, that the map is a permutation of `A`–`Z`, that the
+starting position is a letter `A`–`Z`, and that no bypass character is a letter
+`A`–`Z` (a bypassed letter would look like an encoded one, so the message could
+not be decoded). `new CaesarMachine(setting)` throws on the same errors, again
+except for the name.
 
 ### Persistence
 

@@ -95,5 +95,90 @@ namespace Conundrum.Caesar.Test.Unit
             Assert.Equal(' ', caesarMachine.Encode(' '));
             Assert.Throws<ArgumentException>(() => caesarMachine.Encode('!'));
         }
+
+        [Fact]
+        public void Decode_ShouldStepLikeEncode()
+        {
+            // Arrange
+            var encoder = new CaesarMachine("KRYPTOSABCDEFGHIJLMNQUVWXZ", 'Y');
+            var decoder = new CaesarMachine("KRYPTOSABCDEFGHIJLMNQUVWXZ", 'Y');
+
+            foreach (var letter in "HELLO")
+            {
+                // Act
+                var decoded = decoder.Decode(encoder.Encode(letter));
+
+                // Assert
+                Assert.Equal(letter, decoded);
+                Assert.Equal(encoder.Position, decoder.Position);
+            }
+        }
+
+        [Theory]
+        [InlineData(' ')]
+        [InlineData('!')]
+        public void BypassAndRejectedCharacters_ShouldNotMoveThePosition(char input)
+        {
+            // Arrange
+            var caesarMachine = new CaesarMachine(new CaesarMachineSetting { Map = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", StartingPosition = 'C', BypassCharacters = { ' ' } });
+
+            // Act
+            if (input == ' ')
+            {
+                Assert.Equal(input, caesarMachine.Encode(input));
+                Assert.Equal(input, caesarMachine.Decode(input));
+            }
+            else
+            {
+                Assert.Throws<ArgumentException>(() => caesarMachine.Encode(input));
+                Assert.Throws<ArgumentException>(() => caesarMachine.Decode(input));
+            }
+
+            // Assert
+            Assert.Equal('C', caesarMachine.Position);
+        }
+
+        [Fact]
+        public void ShortKey_ShouldEncodeAndDecodeItsOwnAlphabet()
+        {
+            // Arrange: the alphabet is A-C, but the key's characters can be anything.
+            var caesarMachine = new CaesarMachine("XYZ", 'B');
+
+            // Act
+            var encoded = string.Concat("ABCC".Select(caesarMachine.Encode));
+            caesarMachine.Reset();
+            var decoded = string.Concat(encoded.Select(caesarMachine.Decode));
+
+            // Assert
+            Assert.Equal("ZYXY", encoded);
+            Assert.Equal("ABCC", decoded);
+            Assert.Throws<ArgumentException>(() => caesarMachine.Decode('A'));
+        }
+
+        [Theory]
+        [InlineData("", 'A')]
+        [InlineData("ABCA", 'A')]
+        [InlineData("ABC", 'D')]
+        [InlineData("ABC", '@')]
+        public void Constructor_ShouldRejectAKeyOrStartItCannotUse(string key, char startingPosition)
+        {
+            // Act & Assert
+            Assert.Throws<ArgumentException>(() => new CaesarMachine(key, startingPosition));
+        }
+
+        [Fact]
+        public void GetSettings_ShouldCopyTheBypassCharacters()
+        {
+            // Arrange
+            var caesarMachine = new CaesarMachine(new CaesarMachineSetting { Map = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", BypassCharacters = { ' ', '-' } });
+
+            // Act
+            var settings = (CaesarMachineSetting)caesarMachine.GetSettings();
+            settings.BypassCharacters.Add('.');
+
+            // Assert
+            Assert.Equal(new[] { ' ', '-', '.' }, settings.BypassCharacters);
+            Assert.Equal(new[] { ' ', '-' }, caesarMachine.ByPassCharacters);
+        }
     }
 }
