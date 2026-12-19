@@ -82,7 +82,8 @@ dotnet test  Conundrum.Core.sln
 - Every project targets **.NET 10** with `ImplicitUsings` and `Nullable` enabled.
   Don't add `using` lines that implicit usings already cover.
 - CI: `.github/workflows/ci.yml` runs on every push and PR to `main` or `dev`:
-  a `Build` job for the solution, a matrix `test` job (one leg per test
+  a `Lint` job (`dotnet format --verify-no-changes` + build with
+  `-warnaserror`), a `Build` job for the solution, a matrix `test` job (one leg per test
   project, labelled "Unit tests (…)" / "Integration tests (…)") that uploads
   TRX + coverage artifacts, and a `CI passed` job that fans them in. `CI
   passed` is the only required status check, so add new test projects to the

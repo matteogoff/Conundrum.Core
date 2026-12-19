@@ -115,7 +115,7 @@ namespace Conundrum.Enigma.Test.Unit
         public void PlugBoard_GetSettings_RoundTrip_ShouldPreserveMapping()
         {
             // Arrange
-            var original = new PlugBoard(new Dictionary<char, char> { {'A', 'Z'}, {'Q', 'M'} });
+            var original = new PlugBoard(new Dictionary<char, char> { { 'A', 'Z' }, { 'Q', 'M' } });
 
             // Act
             var restored = new PlugBoard(original.GetSettings());

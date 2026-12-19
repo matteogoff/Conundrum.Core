@@ -1,7 +1,7 @@
 namespace Conundrum.Model
 {
     [Serializable]
-    public class Rotor: IContainerCollection
+    public class Rotor : IContainerCollection
     {
         const string COLLECTION_NAME = "Rotors";
 
