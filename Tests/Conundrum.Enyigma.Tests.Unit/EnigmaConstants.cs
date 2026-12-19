@@ -59,10 +59,10 @@ namespace Conundrum.Enigma.Test.Unit
         }
 
 
-        internal static Rotor GetRotor(string name, string notches, char start='A')
+        internal static Rotor GetRotor(string name, string notches, char start = 'A')
         {
 
-           string wiring = CharacterMaps[name];
+            string wiring = CharacterMaps[name];
             if (string.IsNullOrEmpty(wiring))
             {
                 throw new ArgumentException($"Rotor {name} not found.");

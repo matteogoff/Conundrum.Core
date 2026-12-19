@@ -187,7 +187,7 @@ namespace Conundrum.Caesar
 
             Debug.WriteLine($"Caesar cipher is at position {this.Position}");
             result.Add("Caesar", this.Position);
-            
+
 
             return result;
         }

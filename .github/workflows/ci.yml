@@ -1,6 +1,6 @@
 # Continuous integration for Conundrum.Core.
 #
-# Builds the solution and runs the unit and integration test projects on every push and pull request to
+# Lints and builds the solution and runs the unit and integration test projects on every push and pull request to
 # main or dev. The "CI passed" job is the single status check that branch protection requires
 # (see .github/rulesets/).
 name: CI
@@ -26,6 +26,28 @@ env:
   CONFIGURATION: Release
 
 jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore Conundrum.Core.sln
+
+      # Whitespace, code style and analyzer diagnostics (warning and above).
+      - name: Check formatting
+        run: dotnet format Conundrum.Core.sln --verify-no-changes --no-restore
+
+      - name: Build with warnings as errors
+        run: dotnet build Conundrum.Core.sln --configuration "$CONFIGURATION" --no-restore -warnaserror
+
   build:
     name: Build
     runs-on: ubuntu-latest
@@ -95,14 +117,15 @@ jobs:
   ci-passed:
     name: CI passed
     if: always()
-    needs: [build, test]
+    needs: [lint, build, test]
     runs-on: ubuntu-latest
     steps:
       - name: Check job results
         run: |
+          echo "lint:  ${{ needs.lint.result }}"
           echo "build: ${{ needs.build.result }}"
           echo "test:  ${{ needs.test.result }}"
-          if [ "${{ needs.build.result }}" != "success" ] || [ "${{ needs.test.result }}" != "success" ]; then
+          if [ "${{ needs.lint.result }}" != "success" ] || [ "${{ needs.build.result }}" != "success" ] || [ "${{ needs.test.result }}" != "success" ]; then
             echo "::error::One or more CI jobs did not succeed."
             exit 1
           fi

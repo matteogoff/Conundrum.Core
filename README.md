@@ -210,9 +210,11 @@ Tests use **xUnit**. The Enigma test project reaches `internal` members of
 `Rotor` through `[assembly: InternalsVisibleTo("Conundrum.Enigma.Test.Unit")]`
 in `Conundrum.Enyigma/AssemblyInfo.cs`.
 
-GitHub Actions (`.github/workflows/ci.yml`) builds the solution and runs the
-unit and integration test projects as separate jobs on every push and pull
-request to `main` or `dev`. Test results (TRX + coverage) are uploaded as
+GitHub Actions (`.github/workflows/ci.yml`) lints and builds the solution and
+runs the unit and integration test projects as separate jobs on every push and
+pull request to `main` or `dev`. To lint locally, run
+`dotnet format Conundrum.Core.sln --verify-no-changes`; leave the flag out to
+fix what it finds. Test results (TRX + coverage) are uploaded as
 artifacts. The **CI passed** job is the status check required to merge into
 `main`; the branch rulesets live in [`.github/rulesets/`](.github/rulesets/).
 
