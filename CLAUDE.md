@@ -1,8 +1,8 @@
 # CLAUDE.md — Conundrum.Core
 
 Guidance for working in the `Conundrum.Core` solution. [README.md](README.md)
-covers the architecture and engine behaviour. This file covers conventions,
-pitfalls, and how to add code without breaking the layering.
+covers the architecture and engine behaviour. This file covers the rules,
+conventions, pitfalls, and how to add code without breaking the layering.
 
 ## What this is
 
@@ -15,12 +15,16 @@ the web layer.
 **This is a separate git repo** nested in the Conundrum workspace (not a
 submodule). Commit Core changes here, not in the parent repo. The server
 references these projects by relative path (`..\Conundrum.Core\...`), so a
-change to a public API here can break the server build. Check its callers
-before renaming or changing signatures:
+change to a public API here can break the server build (C-14). Its callers:
 
+- `Ciphers/Enigma/` and `Ciphers/Caesar/`: the setting mappers call the
+  validators and `EnigmaSettingUpgrader`; the keys handlers build the machines
+  and run them (`EncodeTraced`, `Encode`, `Decode`).
+- `Models/EnigmaCatalogDto.cs`: reads `EnigmaCatalog`.
 - `Factory/EnigmaMachineFactory.cs`: the `OneRotor` and `ThreeRotor` presets.
-- `Models/CipherSettingMapper.cs`: calls `EnigmaSettingValidator`.
+- `Controllers/EncryptController.cs`: builds an `EnigmaMachine` itself.
 - `Persistence/MongoMappings.cs`: the BSON class maps for every model type.
+- `Persistence/CipherSettingsInitializer.cs`: `EnigmaSettingUpgrader.IsLegacy`.
 
 ## Project map
 
@@ -39,9 +43,116 @@ before renaming or changing signatures:
   `UkwD`, `LeverStepper`/`CogWheelStepper`), the model catalog in `Catalog/`
   (namespace `Conundrum.Enigma.Catalog`), `EnigmaSettingUpgrader` and
   `EnigmaSettingValidator`. References `Crypto` and `Model`.
-- **`Tests/`**: one xUnit unit-test project per cipher, plus
+- **`Tests/`**: one xUnit unit-test project per cipher (`*.Test.Unit`), plus
   `Conundrum.Core.Tests.Integration` for cross-project flows (Model → JSON →
   machine → encode/decode, the `Type` discriminator, mid-message resume).
+
+## Architecture rules
+
+The cross-layer rules `X-1` to `X-10` are in the workspace's root `CLAUDE.md`.
+These add to them. The ids are stable: cite them, add new ones at the end, and
+never renumber. `D-n` is a decision in the app repo's
+`docs/architecture/decisions.md`.
+
+```
+Model  ◄──  Crypto  ◄──  Caesar
+                    ◄──  Enigma
+```
+
+- **C-1 Inward layering.** Dependencies point toward `Model`, which references
+  nothing and has no packages. The cipher projects reference only `Crypto` and
+  `Model`, never each other. *Violation:* a `ProjectReference` between `Caesar`
+  and `Enigma`; any `PackageReference` in `Conundrum.Model`.
+- **C-2 No infrastructure.** No web, server, storage, DI or logging framework,
+  and no I/O. Trace with `Debug.WriteLine`. *Violation:* an `ILogger`, a file
+  or network call, or static mutable state in an engine project.
+- **C-3 One machine contract.** Every machine derives from `CipherBase` and
+  implements `ICipherMachine`. Bypass characters pass through without stepping;
+  any other character outside the alphabet throws `ArgumentException`.
+  *Violation:* a machine that silently drops or passes unknown characters; a
+  `Reset()` that doesn't restore the start positions.
+- **C-4 A setting is the machine, serialised.** Every machine has a constructor
+  from its `*MachineSetting`, and a `GetSettings()` that survives build →
+  serialise → rebuild with the same output and carries `Id`, `Date`, `Summary`,
+  `OwnerUserId` and `Revision` over from the setting it was built from.
+  *Violation:* a machine field that `GetSettings()` doesn't emit; identity
+  fields dropped by a machine or an upgrader.
+- **C-5 Type discriminator.** Each `*MachineSetting` sets `Type` from its
+  `MachineType` constant, and its machine rejects a mismatched type. The string
+  is stored data (X-8). *Violation:* a setting constructor that leaves `Type`
+  unset; a changed constant.
+- **C-6 Models are data.** An Enigma model is an `EnigmaCatalog` entry.
+  `EnigmaMachine` has no model-specific code. *Violation:* `if (model == …)`
+  or a model name anywhere in `EnigmaMachine`.
+- **C-7 Parts behind interfaces.** Model differences live in the parts
+  (`IEntryWheel`, `IStepper`, `IReflector`, `IPlugboard`). A new mechanism is a
+  new part. *Violation:* a flag or branch inside an existing part to serve one
+  model.
+- **C-8 Upgrade old shapes, write only the current one.** A setting with no
+  `Model` is legacy, and `EnigmaSettingUpgrader` converts it. *Violation:* code
+  that writes a setting without `Model`, or reads rotor order without going
+  through the upgrader.
+- **C-9 Validate, then construct.** Each type has a validator whose public
+  `Validate` returns readable errors. Its internal `ValidateMachine` is reused
+  by the machine constructor, which throws one `ArgumentException`.
+  *Violation:* a validator rule with no test; a constructor that accepts what
+  the validator refuses.
+- **C-10 Plain round-trip models.** `[Serializable]`, get/set properties,
+  standard collections and string ids, so every shape round-trips through
+  System.Text.Json and BSON with no custom converter. *Violation:* a custom
+  collection type or a converter attribute in `Conundrum.Model`.
+- **C-11 Accuracy is a test, not an opinion.** `HistoricalVectorTests` decrypts
+  authentic messages and simulator outputs for every catalog model (sources:
+  the app repo's `docs/ui/enigma-models-reference.md` §9). A change that breaks
+  one is a bug in the change. *Violation:* a vector edited to match new output;
+  an expected value produced by the machine under test.
+- **C-12 Reciprocity is declared.** Enigma decodes its own output after
+  `Reset()`, and the server's encrypt API depends on it. Caesar is not
+  reciprocal: it decodes with `CaesarMachine.Decode` from the same starting
+  position. *Violation:* Caesar decoded by re-encoding; a new cipher that
+  doesn't say which it is.
+- **C-13 Reference data lives here** (D-2). A type's wirings, alphabets and
+  presets are catalog data in its Core project: sealed records with
+  string-constant ids, and parts chosen by enum through stateless singletons
+  (`Steppers.For`). `Custom` is deliberately not a catalog entry. *Violation:*
+  a wiring or preset defined in the server or client.
+- **C-14 The public surface is a contract.** The server calls the machines,
+  `EncodeTraced` and its records, the validators, the catalog and the upgrader.
+  *Violation:* a breaking change to one of them with no server change planned
+  in the same piece of work.
+- **C-15 Parts don't change after construction.** Wirings sit in `readonly`
+  fields; positions are the only state that changes while a machine runs; and
+  `GetSettings()` returns copies. *Violation:* a new public setter or mutator
+  on a part; a returned collection that aliases a machine's own.
+
+### Documented exceptions
+
+- `CaesarMachine.GetSettings()` drops the identity fields (C-4). A gap to fix,
+  with a test; don't copy it.
+- Caesar repeats the letter and permutation checks that Enigma keeps in its
+  internal `Alphabet` class. A helper that a second cipher needs moves to
+  `Conundrum.Crypto`; it never justifies a reference between cipher projects
+  (C-1).
+- `PlugBoard` keeps a public `Add`, so it can change after construction
+  (C-15). Don't call it on a machine that is in use.
+- A few files still carry `using` lines that implicit usings cover
+  (`CaesarMachine.cs`, `ICipherMachine.cs`, `ICipherSetting.cs`,
+  `IContainerCollection.cs`). Don't add more.
+
+### Planned direction
+
+Not rules yet, so don't flag their absence. Do flag a change that makes them
+harder, such as a new public way to construct a machine or a new member on
+`ICipherMachine`.
+
+- A machine factory as the only code that constructs a machine, with internal
+  constructors.
+- `ICipherMachine` split into smaller interfaces.
+- An Application project that owns the ports, and `Conundrum.Model` renamed
+  `Conundrum.Domain`.
+- Caesar's presets moved here from the server's `CaesarCatalogProvider` (D-2).
+- One shared contract test that every `ICipherMachine` passes (settings round
+  trip with identity fields, `Reset()`, bypass characters).
 
 ## Naming traps
 
@@ -54,18 +165,8 @@ before renaming or changing signatures:
 - `Conundrum.Crypto.csproj` sets `RootNamespace` to `conundrum_crypto`, but the
   code uses `namespace Conundrum.Crypto`. Files added from an IDE template get
   the wrong namespace, so fix them by hand.
-
-## Layering rules (do not violate)
-
-```
-Model  ◄──  Crypto  ◄──  Caesar
-                    ◄──  Enigma
-```
-
-- Dependencies point inward toward `Model`. `Model` references nothing.
-- The cipher projects (`Caesar`, `Enigma`) never reference each other, only
-  `Crypto` and `Model`.
-- No web, server or storage concerns anywhere in this solution.
+- Unit-test projects end in `.Test.Unit`; the integration project is
+  `Conundrum.Core.Tests.Integration`.
 
 ## Build & test
 
@@ -74,6 +175,7 @@ From the `Conundrum.Core` directory:
 ```bash
 dotnet build Conundrum.Core.sln
 dotnet test  Conundrum.Core.sln
+dotnet format Conundrum.Core.sln --verify-no-changes   # what CI's Lint job runs
 ```
 
 - Every project targets **.NET 10** with `ImplicitUsings` and `Nullable` enabled.
@@ -89,7 +191,8 @@ dotnet test  Conundrum.Core.sln
   `dev` only blocks deletion and force-push. The JSON in `.github/rulesets/` is
   the source of truth; see its README to re-apply with `gh api`.
 - Default branch is `main` (renamed from `master`). Work on `dev`, PR into
-  `main`.
+  `main`. The app repo's CI builds against `main` here, so merge a Core change
+  before the app change that needs it.
 - `Tests/Conundrum.Enigma.Test.Unit/scenarios.json` isn't referenced by any
   test, and its plugboard shape (`Key`/`Value`) is out of date. Don't treat it
   as a fixture format.
@@ -98,27 +201,12 @@ dotnet test  Conundrum.Core.sln
 
 - **Machines are stateful.** `Encode` advances the rotors, so every machine
   needs a working `Reset()` that returns it to its starting positions.
-- **Bypass characters** return unchanged *without* rotating. Any other
-  character outside the alphabet throws `ArgumentException`: for Enigma that's
-  anything outside `A`–`Z`; for Caesar, anything outside `A` up to the key's
-  length.
-- **Enigma is reciprocal.** A reset machine with the same configuration decodes
-  its own output. This is the key invariant, and the server's encrypt API
-  depends on it. **Caesar is not reciprocal.** It decodes with
-  `CaesarMachine.Decode` from the same starting position, never by re-encoding.
-- **Historical accuracy is tested.** `HistoricalVectorTests` decrypts
-  authentic messages and simulator outputs for every catalog model (sources:
-  the app repo's `docs/ui/enigma-models-reference.md` §9). Any change that
-  breaks one is a bug in the change, not in the vector.
-- **No model-specific code in `EnigmaMachine`.** Model differences live in the
-  catalog data and in the parts (`IEntryWheel`, `IStepper`, `IReflector`,
-  `IPlugboard`). A new model is a catalog entry, plus a new part only if its
-  mechanism is new.
+- **Bypass characters** return unchanged *without* rotating. For Enigma the
+  alphabet is `A`–`Z`; for Caesar, `A` up to the key's length (C-3).
 - **Rotor order is left to right** (slow to fast; the M4's Greek wheel first)
   whenever `EnigmaMachineSetting.Model` is set. A setting with no `Model` is
   *legacy*: rotors right to left. `EnigmaSettingUpgrader` converts it to
-  `Custom`, and the machine constructor does so automatically. Never write a
-  new setting without `Model`.
+  `Custom`, and the machine constructor does so automatically (C-8).
 - **Stepping:** `RotorSetting.Notches` are *turnover* letters (window letters):
   a rotor at one steps its left neighbour on the next key press. The lever
   stepper double-steps the middle rotor; the cog-wheel stepper (Zählwerk G) is
@@ -127,44 +215,36 @@ dotnet test  Conundrum.Core.sln
 - **`GetPositions()`** keys: Enigma uses `"{index}:{name}"`, indexed left to
   right, so duplicate rotor names don't collide, plus `"Reflector:{name}"` for
   a settable reflector; Caesar uses `"Caesar"`.
-- **`EnigmaMachine.GetSettings()`** carries `Id`, `Date`, `Summary`,
-  `OwnerUserId` and `Revision` over from the setting it was built from (so the
-  result saves as an update), always emits the current shape (`Model` set,
-  rotors left to right), and emits each wheel's *current* `Position`.
-  `EnigmaSettingUpgrader` keeps the same identity fields.
+- **`EnigmaMachine.GetSettings()`** always emits the current shape (`Model`
+  set, rotors left to right) and each wheel's *current* `Position`, so the
+  result saves as an update (C-4). `EnigmaSettingUpgrader` keeps the same
+  identity fields.
 - **`CipherSetting.Revision`** is the edit count the server uses for optimistic
   concurrency: it defaults to 1, and the persistence layer bumps it. The engine
   only carries it through.
 
 ## Model conventions
 
-- **`[Serializable]`** on every `Conundrum.Model` type.
-- Shapes must round-trip through System.Text.Json **and** BSON with no custom
-  converters. That means plain get/set properties and standard collections, no
-  custom `IEnumerable` types. For example, `PlugBoardSetting` persists only
-  `Pairs` (`["AB","CD"]`), and its computed `Count` is `[JsonIgnore]`.
-- Every `*MachineSetting` sets `Type` in its constructor from its
-  `MachineType` constant (`"Enigma"` or `"Caesar"`). That string is the
-  persistence discriminator, and `new EnigmaMachine(setting)` rejects a
-  mismatched type.
+- Shapes follow C-10. For example, `PlugBoardSetting` persists only `Pairs`
+  (`["AB","CD"]`), and its computed `Count` is `[JsonIgnore]`.
 - `RotorSetting.Position` is nullable: `null` means "start at
   `StartingPosition`"; a value (0–25) resumes a saved mid-message state.
 - Persisted documents implement `IContainerCollection` and expose a
   `CollectionName` (`"Ciphers"`, `"Rotors"` or `"Users"`).
-- Adding or renaming a model property is a storage change. Update the server's
-  `MongoMappings.cs`, its DTOs and `CipherSettingMapper` to match.
+- Adding or renaming a model property is a storage change (X-8). Update the
+  server's `MongoMappings.cs`, its DTO and the type's mapper to match; the
+  root guide lists every stop.
 
 ## Code conventions
 
 - **XML doc comments** on public types and members. This codebase documents
   heavily, so match it.
-- **`Debug.WriteLine`** for trace output in the encode and rotate paths (see
-  `Rotor` and `EnigmaMachine`). There is no logging framework, and none should
-  be added.
-- **Validate untrusted input** with `EnigmaSettingValidator.Validate` or
-  `CaesarSettingValidator.Validate` (they return readable errors) before
-  constructing a machine. A machine built from a setting runs the same checks,
-  except the name, and throws `ArgumentException`.
+- **Part constructors come in three tiers** (see `Rotor`, `Reflector`): a
+  public one from the `Conundrum.Model` setting, an internal one that adds the
+  catalog's wiring, and a private one that holds the checks.
+- **Validate untrusted input** with the type's validator before constructing a
+  machine (C-9). A machine built from a setting runs the same checks, except
+  the name.
 - `internal` members that tests need are exposed through
   `[assembly: InternalsVisibleTo("Conundrum.Enigma.Test.Unit")]` in
   `Conundrum.Enigma/AssemblyInfo.cs`.
@@ -177,23 +257,21 @@ dotnet test  Conundrum.Core.sln
    `Conundrum.Vigenere/`): .NET 10, implicit usings and nullable enabled, with
    ProjectReferences to `Conundrum.Crypto` and `Conundrum.Model` only.
 2. Derive the machine from `CipherBase` and implement `ICipherMachine`
-   (`Encode`, `Reset`, `GetSettings`, `GetPositions`). Honour
-   `ByPassCharacters`, and throw `ArgumentException` for other characters
-   outside the alphabet.
+   (`Encode`, `Reset`, `GetSettings`, `GetPositions`) to C-3. Say whether it is
+   reciprocal, and give it a `Decode` if it isn't (C-12).
 3. In `Conundrum.Model`, add a `[Serializable]` `*MachineSetting : CipherSetting`
    with a `MachineType` constant that its constructor assigns to `Type`. Give
    the machine a constructor that rebuilds it from that setting, and keep the
-   build → `GetSettings()` → persist → reload round trip intact.
-4. If the setting comes from users, add a validator that returns readable
-   errors, like `EnigmaSettingValidator`.
+   build → `GetSettings()` → persist → reload round trip intact, identity
+   fields included (C-4).
+4. Add a validator that returns readable errors, like `EnigmaSettingValidator`
+   (C-9), and any reference data as catalog records (C-13).
 5. Add the project to the solution:
    `dotnet sln Conundrum.Core.sln add <path>`.
 6. Add a `Tests/<Name>.Test.Unit/` xUnit project (copy an existing test
-   `.csproj`) and add it to the solution.
-7. To expose the machine through the API, make these server changes:
-   - Reference the project in `conundrum-ui-angular.Server.csproj`.
-   - Register a BSON class map with its discriminator in `MongoMappings.cs`.
-   - Extend the DTO, the mapper and the factory.
+   `.csproj`), add it to the solution and to the CI matrix.
+7. To expose the machine through the API, follow "A new cipher type" in the
+   server's `CLAUDE.md`, then the client's.
 
 ### A new Enigma model
 
@@ -201,7 +279,7 @@ dotnet test  Conundrum.Core.sln
    `Catalog/EnigmaCatalog.cs`, with wirings checked against two sources.
 2. If its mechanism is new (another stepping rule, entry wheel or reflector
    behaviour), add a part implementing the matching interface instead of
-   branching in `EnigmaMachine`.
+   branching in `EnigmaMachine` (C-6, C-7).
 3. Add its vectors to `HistoricalVectorTests`; `EveryModel_DecodesItsOwnOutput`
    and `Catalog_EveryWiringIsValid` pick it up automatically.
 
@@ -210,9 +288,8 @@ dotnet test  Conundrum.Core.sln
 - Put the component (a rotor, reflector or plugboard variant) in
   `Conundrum.Enigma/`. Give it a constructor that takes its `Conundrum.Model`
   setting and a `GetSettings()` that returns one.
-- Add any new persisted shape to `Conundrum.Model` as a `[Serializable]` class
-  that follows the round-trip rules above. Add validation rules for it to
-  `EnigmaSettingValidator`.
+- Add any new persisted shape to `Conundrum.Model` to C-10. Add validation
+  rules for it to `EnigmaSettingValidator`.
 
 ### Tests
 
