@@ -24,14 +24,12 @@ target **.NET 10** with `ImplicitUsings` and `Nullable` enabled.
 | `Conundrum.Model` | `Conundrum.Model/` | Settings models and persistence interfaces. Base layer: no internal or package dependencies. |
 | `Conundrum.Crypto` | `Conundrum.Crypto/` | The `ICipherMachine` contract and the `CipherBase` base class. |
 | `Conundrum.Caesar` | `Conundrum.Caesar/` | `CaesarMachine`, a rotating Caesar-shift cipher, and `CaesarSettingValidator`. |
-| `Conundrum.Enigma` | `Conundrum.Enyigma/` | `EnigmaMachine`, its parts (`EntryWheel`, `Rotor`, `Reflector`, `PlugBoard`, `UhrPlugboard`, `UkwD`, the steppers), the model catalog (`Catalog/`), `EnigmaSettingUpgrader` and `EnigmaSettingValidator`. |
+| `Conundrum.Enigma` | `Conundrum.Enigma/` | `EnigmaMachine`, its parts (`EntryWheel`, `Rotor`, `Reflector`, `PlugBoard`, `UhrPlugboard`, `UkwD`, the steppers), the model catalog (`Catalog/`), `EnigmaSettingUpgrader` and `EnigmaSettingValidator`. |
 | `Conundrum.Caesar.Test.Unit` | `Tests/Conundrum.Caesar.Test.Unit/` | Tests for the Caesar machine, its vectors and the validator. |
-| `Conundrum.Enigma.Test.Unit` | `Tests/Conundrum.Enyigma.Tests.Unit/` | Tests for the Enigma machine, its parts, settings round trips and the validator. |
+| `Conundrum.Enigma.Test.Unit` | `Tests/Conundrum.Enigma.Test.Unit/` | Tests for the Enigma machine, its parts, settings round trips and the validator. |
 | `Conundrum.Core.Tests.Integration` | `Tests/Conundrum.Core.Tests.Integration/` | Cross-project tests: settings → JSON → machine → encode/decode, mid-message resume, and the `Type` discriminator across ciphers. |
 
-> **Spelling:** the Enigma project's folder is `Conundrum.Enyigma`, but the
-> project, assembly and namespace are `Conundrum.Enigma`. The Caesar machine's
-> persisted type string is `"Caesar"`.
+> The Caesar machine's persisted type string is `"Caesar"`.
 
 `36-TheEnigmaMachine.pdf` in the repository root is background reading on how
 the historical machine works.
@@ -72,7 +70,7 @@ or build a fresh machine.
 
 The engine is historically accurate. Every model in the catalog reproduces
 authentic wartime messages and established simulators' output; the test vectors
-are in `Tests/Conundrum.Enyigma.Tests.Unit/HistoricalVectorTests.cs` and their
+are in `Tests/Conundrum.Enigma.Test.Unit/HistoricalVectorTests.cs` and their
 sources in the app repo's `docs/ui/enigma-models-reference.md`.
 
 `EnigmaMachine` is assembled from parts and has no model-specific code. Each way
@@ -208,7 +206,7 @@ dotnet test  Conundrum.Core.sln
 
 Tests use **xUnit**. The Enigma test project reaches `internal` members of
 `Rotor` through `[assembly: InternalsVisibleTo("Conundrum.Enigma.Test.Unit")]`
-in `Conundrum.Enyigma/AssemblyInfo.cs`.
+in `Conundrum.Enigma/AssemblyInfo.cs`.
 
 GitHub Actions (`.github/workflows/ci.yml`) lints and builds the solution and
 runs the unit and integration test projects as separate jobs on every push and

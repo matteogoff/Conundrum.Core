@@ -78,7 +78,7 @@ jobs:
             project: Tests/Conundrum.Caesar.Test.Unit/Conundrum.Caesar.Test.Unit.csproj
           - suite: Unit
             name: Conundrum.Enigma.Test.Unit
-            project: Tests/Conundrum.Enyigma.Tests.Unit/Conundrum.Enigma.Test.Unit.csproj
+            project: Tests/Conundrum.Enigma.Test.Unit/Conundrum.Enigma.Test.Unit.csproj
           - suite: Integration
             name: Conundrum.Core.Tests.Integration
             project: Tests/Conundrum.Core.Tests.Integration/Conundrum.Core.Tests.Integration.csproj

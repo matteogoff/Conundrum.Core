@@ -34,7 +34,7 @@ before renaming or changing signatures:
   `CipherBase`. References `Model`.
 - **`Conundrum.Caesar/`** (`Conundrum.Caesar`): `CaesarMachine` and
   `CaesarSettingValidator`. References `Crypto` and `Model`.
-- **`Conundrum.Enyigma/`** (`Conundrum.Enigma`): `EnigmaMachine` and its
+- **`Conundrum.Enigma/`** (`Conundrum.Enigma`): `EnigmaMachine` and its
   parts (`EntryWheel`, `Rotor`, `Reflector`, `PlugBoard`, `UhrPlugboard`,
   `UkwD`, `LeverStepper`/`CogWheelStepper`), the model catalog in `Catalog/`
   (namespace `Conundrum.Enigma.Catalog`), `EnigmaSettingUpgrader` and
@@ -45,9 +45,6 @@ before renaming or changing signatures:
 
 ## Naming traps
 
-- The Enigma **folder** is `Conundrum.Enyigma` (a typo), but the **project,
-  assembly and namespace** are `Conundrum.Enigma`. Use the folder spelling only
-  in paths.
 - The persisted type string `CaesarMachineSetting.MachineType` is `"Caesar"`.
   It is stored data, so never change it. (The identifiers were spelled
   `Ceasar` until 2026-12; they now match.)
@@ -93,7 +90,7 @@ dotnet test  Conundrum.Core.sln
   the source of truth; see its README to re-apply with `gh api`.
 - Default branch is `main` (renamed from `master`). Work on `dev`, PR into
   `main`.
-- `Tests/Conundrum.Enyigma.Tests.Unit/scenarios.json` isn't referenced by any
+- `Tests/Conundrum.Enigma.Test.Unit/scenarios.json` isn't referenced by any
   test, and its plugboard shape (`Key`/`Value`) is out of date. Don't treat it
   as a fixture format.
 
@@ -170,7 +167,7 @@ dotnet test  Conundrum.Core.sln
   except the name, and throws `ArgumentException`.
 - `internal` members that tests need are exposed through
   `[assembly: InternalsVisibleTo("Conundrum.Enigma.Test.Unit")]` in
-  `Conundrum.Enyigma/AssemblyInfo.cs`.
+  `Conundrum.Enigma/AssemblyInfo.cs`.
 
 ## How to add code
 
@@ -211,7 +208,7 @@ dotnet test  Conundrum.Core.sln
 ### A new Enigma component or setting
 
 - Put the component (a rotor, reflector or plugboard variant) in
-  `Conundrum.Enyigma/`. Give it a constructor that takes its `Conundrum.Model`
+  `Conundrum.Enigma/`. Give it a constructor that takes its `Conundrum.Model`
   setting and a `GetSettings()` that returns one.
 - Add any new persisted shape to `Conundrum.Model` as a `[Serializable]` class
   that follows the round-trip rules above. Add validation rules for it to
