@@ -8,7 +8,7 @@ configurations.
 
 The ASP.NET Core back end (`conundrum-ui-angular.Server`) uses this library to
 serve the Angular front end. Core has no dependency on the web layer, has no
-NuGet dependencies of its own, and can be referenced by any .NET 8 host.
+NuGet dependencies of its own, and can be referenced by any .NET 10 host.
 
 > This is its own git repository. In the Conundrum workspace it is checked out
 > at `Conundrum.Core/`, next to the server, which references these projects by
@@ -17,7 +17,7 @@ NuGet dependencies of its own, and can be referenced by any .NET 8 host.
 ## Solution layout
 
 `Conundrum.Core.sln` has four class libraries and two xUnit test projects. All
-target **.NET 8** with `ImplicitUsings` and `Nullable` enabled.
+target **.NET 10** with `ImplicitUsings` and `Nullable` enabled.
 
 | Project | Folder | Purpose |
 | --- | --- | --- |
