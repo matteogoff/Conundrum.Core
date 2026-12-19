@@ -79,7 +79,7 @@ dotnet build Conundrum.Core.sln
 dotnet test  Conundrum.Core.sln
 ```
 
-- Every project targets **.NET 8** with `ImplicitUsings` and `Nullable` enabled.
+- Every project targets **.NET 10** with `ImplicitUsings` and `Nullable` enabled.
   Don't add `using` lines that implicit usings already cover.
 - CI: `.github/workflows/ci.yml` runs on every push and PR to `main` or `dev`:
   a `Build` job for the solution, a matrix `test` job (one leg per test
@@ -176,7 +176,7 @@ dotnet test  Conundrum.Core.sln
 ### A new cipher machine
 
 1. Create a class library next to the others (for example
-   `Conundrum.Vigenere/`): .NET 8, implicit usings and nullable enabled, with
+   `Conundrum.Vigenere/`): .NET 10, implicit usings and nullable enabled, with
    ProjectReferences to `Conundrum.Crypto` and `Conundrum.Model` only.
 2. Derive the machine from `CipherBase` and implement `ICipherMachine`
    (`Encode`, `Reset`, `GetSettings`, `GetPositions`). Honour
