@@ -23,7 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Conundrum.Ceasar\Conundrum.Ceasar.csproj" />
+    <ProjectReference Include="..\..\Conundrum.Caesar\Conundrum.Caesar.csproj" />
     <ProjectReference Include="..\..\Conundrum.Crypto\Conundrum.Crypto.csproj" />
     <ProjectReference Include="..\..\Conundrum.Model\Conundrum.Model.csproj" />
   </ItemGroup>

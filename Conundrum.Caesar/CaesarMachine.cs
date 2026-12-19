@@ -5,9 +5,9 @@ using System.Linq;
 using Conundrum.Crypto;
 using Conundrum.Model;
 
-namespace Conundrum.Ceasar
+namespace Conundrum.Caesar
 {
-    public class CeasarMachine : CipherBase, ICipherMachine
+    public class CaesarMachine : CipherBase, ICipherMachine
     {
         private readonly char[] keyMap;
         private readonly int length;
@@ -15,7 +15,7 @@ namespace Conundrum.Ceasar
         private char startingPosition;
         private readonly string name;
 
-        public CeasarMachine(string key, char startingPosition = 'A', string name = "Rotor")
+        public CaesarMachine(string key, char startingPosition = 'A', string name = "Rotor")
         {
             this.keyMap = key.ToCharArray();
             this.length = key.Length;
@@ -29,7 +29,7 @@ namespace Conundrum.Ceasar
         /// </summary>
         /// <param name="settings">The Caesar machine settings.</param>
         /// <exception cref="ArgumentNullException">Thrown if <paramref name="settings"/> is <see langword="null"/>.</exception>
-        public CeasarMachine(CeasarMachineSetting settings)
+        public CaesarMachine(CaesarMachineSetting settings)
             : this((settings ?? throw new ArgumentNullException(nameof(settings))).Map, settings.StartingPosition, settings.Name)
         {
         }
@@ -60,7 +60,7 @@ namespace Conundrum.Ceasar
                 throw new ArgumentException($"Character '{input}' is outside the key alphabet and is not a bypass character.", nameof(input));
             }
 
-            Debug.WriteLine($"CeasarMachine beginning encoding {input}");
+            Debug.WriteLine($"CaesarMachine beginning encoding {input}");
 
             // Rotate the rotors before encoding
             this.Rotate();
@@ -69,7 +69,7 @@ namespace Conundrum.Ceasar
             int encodedIndex = (inputIndex + this.position) % this.length; // Apply the Caesar cipher shift
             char result = this.keyMap[encodedIndex]; // Map the result back to a character using the keyMap
 
-            Debug.WriteLine($"CeasarMachine completed encoding in {input} out {result}");
+            Debug.WriteLine($"CaesarMachine completed encoding in {input} out {result}");
             return result;
         }
 
@@ -96,10 +96,10 @@ namespace Conundrum.Ceasar
         public ICipherSetting GetSettings()
         {
             // Assuming a basic implementation for demonstration purposes.
-            return new CeasarMachineSetting
+            return new CaesarMachineSetting
             {
                 Map = new string(this.keyMap),
-                Type = CeasarMachineSetting.MachineType,
+                Type = CaesarMachineSetting.MachineType,
                 StartingPosition = this.startingPosition,
                 Name = this.name
             };
@@ -112,8 +112,8 @@ namespace Conundrum.Ceasar
         {
             Dictionary<string, char> result = new Dictionary<string, char>();
 
-            Debug.WriteLine($"Ceasar cipher is at position {this.Position}");
-            result.Add("Ceasar", this.Position);
+            Debug.WriteLine($"Caesar cipher is at position {this.Position}");
+            result.Add("Caesar", this.Position);
             
 
             return result;

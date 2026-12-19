@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Conundrum.Ceasar;
+using Conundrum.Caesar;
 using Conundrum.Crypto;
 using Conundrum.Enigma;
 using Conundrum.Model;
@@ -30,7 +30,7 @@ namespace Conundrum.Core.Tests.Integration
             return header.Type switch
             {
                 EnigmaMachineSetting.MachineType => new EnigmaMachine(JsonSerializer.Deserialize<EnigmaMachineSetting>(json)!),
-                CeasarMachineSetting.MachineType => new CeasarMachine(JsonSerializer.Deserialize<CeasarMachineSetting>(json)!),
+                CaesarMachineSetting.MachineType => new CaesarMachine(JsonSerializer.Deserialize<CaesarMachineSetting>(json)!),
                 _ => throw new InvalidOperationException($"Unknown cipher type '{header.Type}'."),
             };
         }
@@ -47,7 +47,7 @@ namespace Conundrum.Core.Tests.Integration
             Reflector = new ReflectorSetting { Name = "B", Map = "YRUHQSLDPXNGOKMIEBFZCWVJAT" },
         };
 
-        private static CeasarMachineSetting CreateCaesarSetting() => new()
+        private static CaesarMachineSetting CreateCaesarSetting() => new()
         {
             Name = "Shift",
             Map = Alphabet,
@@ -69,7 +69,7 @@ namespace Conundrum.Core.Tests.Integration
 
             // Assert
             Assert.IsType<EnigmaMachine>(machines[0]);
-            Assert.IsType<CeasarMachine>(machines[1]);
+            Assert.IsType<CaesarMachine>(machines[1]);
         }
 
         [Fact]
@@ -77,7 +77,7 @@ namespace Conundrum.Core.Tests.Integration
         {
             // Arrange
             var enigmaJson = JsonSerializer.Serialize(new EnigmaMachineSetting());
-            var caesarJson = JsonSerializer.Serialize(new CeasarMachineSetting());
+            var caesarJson = JsonSerializer.Serialize(new CaesarMachineSetting());
 
             // Act
             var enigma = JsonSerializer.Deserialize<CipherSetting>(enigmaJson)!;
@@ -85,7 +85,7 @@ namespace Conundrum.Core.Tests.Integration
 
             // Assert
             Assert.Equal(EnigmaMachineSetting.MachineType, enigma.Type);
-            Assert.Equal(CeasarMachineSetting.MachineType, caesar.Type);
+            Assert.Equal(CaesarMachineSetting.MachineType, caesar.Type);
         }
 
         [Fact]
@@ -97,7 +97,7 @@ namespace Conundrum.Core.Tests.Integration
 
             // Act & Assert: a Caesar document has no rotors and the wrong Type, so the constructor refuses it
             // (with ArgumentNullException for the missing rotors, an ArgumentException subtype).
-            Assert.Equal(CeasarMachineSetting.MachineType, enigmaSetting.Type);
+            Assert.Equal(CaesarMachineSetting.MachineType, enigmaSetting.Type);
             Assert.ThrowsAny<ArgumentException>(() => new EnigmaMachine(enigmaSetting));
         }
 
@@ -123,12 +123,12 @@ namespace Conundrum.Core.Tests.Integration
         {
             // Arrange
             var original = CreateCaesarSetting();
-            var machine = new CeasarMachine(original);
+            var machine = new CaesarMachine(original);
             EncodeAll(machine, "HELLO");
 
             // Act
-            var json = JsonSerializer.Serialize((CeasarMachineSetting)machine.GetSettings());
-            var reloaded = JsonSerializer.Deserialize<CeasarMachineSetting>(json)!;
+            var json = JsonSerializer.Serialize((CaesarMachineSetting)machine.GetSettings());
+            var reloaded = JsonSerializer.Deserialize<CaesarMachineSetting>(json)!;
 
             // Assert
             Assert.Equal(original.Type, reloaded.Type);

@@ -1,12 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
-using Conundrum.Ceasar;
+using Conundrum.Caesar;
 using Conundrum.Model;
 using Xunit;
 
-namespace Conundrum.Ceasar.Test.Unit
+namespace Conundrum.Caesar.Test.Unit
 {
-    public class CeasarMachineTests
+    public class CaesarMachineTests
     {
         [Fact]
         public void Constructor_ShouldInitializePropertiesCorrectly()
@@ -17,14 +17,14 @@ namespace Conundrum.Ceasar.Test.Unit
             string name = "TestRotor";
 
             // Act
-            var ceasarMachine = new CeasarMachine(key, startingPosition, name);
+            var caesarMachine = new CaesarMachine(key, startingPosition, name);
 
             // Assert
-            Assert.Equal('C', ceasarMachine.Position);
-            var settings = Assert.IsType<CeasarMachineSetting>(ceasarMachine.GetSettings());
+            Assert.Equal('C', caesarMachine.Position);
+            var settings = Assert.IsType<CaesarMachineSetting>(caesarMachine.GetSettings());
             Assert.Equal('C', settings.StartingPosition);
             Assert.Equal(name, settings.Name);
-            Assert.Equal(CeasarMachineSetting.MachineType, settings.Type);
+            Assert.Equal(CaesarMachineSetting.MachineType, settings.Type);
         }
 
         [Fact]
@@ -32,10 +32,10 @@ namespace Conundrum.Ceasar.Test.Unit
         {
             // Arrange
             string key = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-            var ceasarMachine = new CeasarMachine(key, 'A');
+            var caesarMachine = new CaesarMachine(key, 'A');
 
             // Act
-            char result = ceasarMachine.Encode('A');
+            char result = caesarMachine.Encode('A');
 
             // Assert
             Assert.Equal('B', result);
@@ -46,13 +46,13 @@ namespace Conundrum.Ceasar.Test.Unit
         {
             // Arrange
             string key = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-            var ceasarMachine = new CeasarMachine(key, 'A');
+            var caesarMachine = new CaesarMachine(key, 'A');
 
             // Act
-            ceasarMachine.Rotate();
+            caesarMachine.Rotate();
 
             // Assert
-            Assert.Equal('B', ceasarMachine.Position);
+            Assert.Equal('B', caesarMachine.Position);
         }
 
         [Fact]
@@ -60,40 +60,40 @@ namespace Conundrum.Ceasar.Test.Unit
         {
             // Arrange
             string key = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-            var ceasarMachine = new CeasarMachine(key, 'C');
+            var caesarMachine = new CaesarMachine(key, 'C');
 
             // Act
-            ceasarMachine.Rotate();
-            ceasarMachine.Reset();
+            caesarMachine.Rotate();
+            caesarMachine.Reset();
 
             // Assert
-            Assert.Equal('C', ceasarMachine.Position);
+            Assert.Equal('C', caesarMachine.Position);
         }
 
         [Fact]
         public void Constructor_FromSetting_ShouldMatchKeyConstructor()
         {
             // Arrange
-            var settings = new CeasarMachineSetting { Map = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", StartingPosition = 'D', Name = "TestRotor" };
-            var expected = new CeasarMachine(settings.Map, 'D', "TestRotor");
+            var settings = new CaesarMachineSetting { Map = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", StartingPosition = 'D', Name = "TestRotor" };
+            var expected = new CaesarMachine(settings.Map, 'D', "TestRotor");
 
             // Act
-            var ceasarMachine = new CeasarMachine(settings);
+            var caesarMachine = new CaesarMachine(settings);
 
             // Assert
-            Assert.Equal(expected.Encode('H'), ceasarMachine.Encode('H'));
+            Assert.Equal(expected.Encode('H'), caesarMachine.Encode('H'));
         }
 
         [Fact]
         public void Encode_ShouldHonorBypassAndRejectUnknownCharacters()
         {
             // Arrange
-            var ceasarMachine = new CeasarMachine("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
-            ceasarMachine.ByPassCharacters.Add(' ');
+            var caesarMachine = new CaesarMachine("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+            caesarMachine.ByPassCharacters.Add(' ');
 
             // Act & Assert
-            Assert.Equal(' ', ceasarMachine.Encode(' '));
-            Assert.Throws<ArgumentException>(() => ceasarMachine.Encode('!'));
+            Assert.Equal(' ', caesarMachine.Encode(' '));
+            Assert.Throws<ArgumentException>(() => caesarMachine.Encode('!'));
         }
     }
 }

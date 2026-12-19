@@ -1,7 +1,7 @@
 namespace Conundrum.Model
 {
     [Serializable]
-    public class CeasarMachineSetting : CipherSetting, IContainerCollection
+    public class CaesarMachineSetting : CipherSetting, IContainerCollection
     {
         /// <summary>
         /// The <see cref="CipherSetting.Type"/> value identifying Caesar settings.
@@ -9,20 +9,20 @@ namespace Conundrum.Model
         public const string MachineType = "Caesar";
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="CeasarMachineSetting"/> class with <see cref="CipherSetting.Type"/> set to <see cref="MachineType"/>.
+        /// Initializes a new instance of the <see cref="CaesarMachineSetting"/> class with <see cref="CipherSetting.Type"/> set to <see cref="MachineType"/>.
         /// </summary>
-        public CeasarMachineSetting()
+        public CaesarMachineSetting()
         {
             this.Type = MachineType;
         }
 
         /// <summary>
-        /// Gets or sets the mapping configuration for the Ceasar machine.
+        /// Gets or sets the mapping configuration for the Caesar machine.
         /// </summary>
         public string Map { get; set; } = string.Empty;
 
         /// <summary>
-        /// Gets or sets the starting position of the Ceasar machine.
+        /// Gets or sets the starting position of the Caesar machine.
         /// </summary>
         public char StartingPosition { get; set; } = 'A';
     }

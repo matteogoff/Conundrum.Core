@@ -32,7 +32,7 @@ before renaming or changing signatures:
   fine.
 - **`Conundrum.Crypto/`** (`Conundrum.Crypto`): `ICipherMachine` and
   `CipherBase`. References `Model`.
-- **`Conundrum.Ceasar/`** (`Conundrum.Ceasar`): `CeasarMachine`. References
+- **`Conundrum.Caesar/`** (`Conundrum.Caesar`): `CaesarMachine`. References
   `Crypto` and `Model`.
 - **`Conundrum.Enyigma/`** (`Conundrum.Enigma`): `EnigmaMachine` and its
   parts (`EntryWheel`, `Rotor`, `Reflector`, `PlugBoard`, `UhrPlugboard`,
@@ -48,10 +48,9 @@ before renaming or changing signatures:
 - The Enigma **folder** is `Conundrum.Enyigma` (a typo), but the **project,
   assembly and namespace** are `Conundrum.Enigma`. Use the folder spelling only
   in paths.
-- "Caesar" is spelled `Ceasar` in every identifier (project, namespace,
-  `CeasarMachine`, `CeasarMachineSetting`). The persisted type string
-  `CeasarMachineSetting.MachineType` is `"Caesar"`. Don't "fix" either one on
-  its own: the identifiers are public API, and the string is stored data.
+- The persisted type string `CaesarMachineSetting.MachineType` is `"Caesar"`.
+  It is stored data, so never change it. (The identifiers were spelled
+  `Ceasar` until 2026-12; they now match.)
 - `Conundrum.Model.Rotor` (a persisted rotor document) and
   `Conundrum.Enigma.Rotor` (the engine part) share a name. In a file that
   imports both namespaces, qualify the type.
@@ -62,12 +61,12 @@ before renaming or changing signatures:
 ## Layering rules (do not violate)
 
 ```
-Model  ◄──  Crypto  ◄──  Ceasar
+Model  ◄──  Crypto  ◄──  Caesar
                     ◄──  Enigma
 ```
 
 - Dependencies point inward toward `Model`. `Model` references nothing.
-- The cipher projects (`Ceasar`, `Enigma`) never reference each other, only
+- The cipher projects (`Caesar`, `Enigma`) never reference each other, only
   `Crypto` and `Model`.
 - No web, server or storage concerns anywhere in this solution.
 
@@ -129,7 +128,7 @@ dotnet test  Conundrum.Core.sln
   offset `position − ring` applies on entry and exit of every wheel.
 - **`GetPositions()`** keys: Enigma uses `"{index}:{name}"`, indexed left to
   right, so duplicate rotor names don't collide, plus `"Reflector:{name}"` for
-  a settable reflector; Caesar uses `"Ceasar"`.
+  a settable reflector; Caesar uses `"Caesar"`.
 - **`EnigmaMachine.GetSettings()`** carries `Id`, `Date`, `Summary`,
   `OwnerUserId` and `Revision` over from the setting it was built from (so the
   result saves as an update), always emits the current shape (`Model` set,
