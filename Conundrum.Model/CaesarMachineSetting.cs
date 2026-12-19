@@ -25,5 +25,10 @@ namespace Conundrum.Model
         /// Gets or sets the starting position of the Caesar machine.
         /// </summary>
         public char StartingPosition { get; set; } = 'A';
+
+        /// <summary>
+        /// Characters that pass through unchanged without moving the position on.
+        /// </summary>
+        public List<char> BypassCharacters { get; set; } = new();
     }
 }

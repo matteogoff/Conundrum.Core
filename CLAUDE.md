@@ -32,8 +32,8 @@ before renaming or changing signatures:
   fine.
 - **`Conundrum.Crypto/`** (`Conundrum.Crypto`): `ICipherMachine` and
   `CipherBase`. References `Model`.
-- **`Conundrum.Caesar/`** (`Conundrum.Caesar`): `CaesarMachine`. References
-  `Crypto` and `Model`.
+- **`Conundrum.Caesar/`** (`Conundrum.Caesar`): `CaesarMachine` and
+  `CaesarSettingValidator`. References `Crypto` and `Model`.
 - **`Conundrum.Enyigma/`** (`Conundrum.Enigma`): `EnigmaMachine` and its
   parts (`EntryWheel`, `Rotor`, `Reflector`, `PlugBoard`, `UhrPlugboard`,
   `UkwD`, `LeverStepper`/`CogWheelStepper`), the model catalog in `Catalog/`
@@ -106,8 +106,8 @@ dotnet test  Conundrum.Core.sln
   length.
 - **Enigma is reciprocal.** A reset machine with the same configuration decodes
   its own output. This is the key invariant, and the server's encrypt API
-  depends on it. **Caesar is not reciprocal.** Don't write symmetry tests for
-  it, and don't describe it as decoding by re-encoding.
+  depends on it. **Caesar is not reciprocal.** It decodes with
+  `CaesarMachine.Decode` from the same starting position, never by re-encoding.
 - **Historical accuracy is tested.** `HistoricalVectorTests` decrypts
   authentic messages and simulator outputs for every catalog model (sources:
   the app repo's `docs/ui/enigma-models-reference.md` §9). Any change that
@@ -163,9 +163,10 @@ dotnet test  Conundrum.Core.sln
 - **`Debug.WriteLine`** for trace output in the encode and rotate paths (see
   `Rotor` and `EnigmaMachine`). There is no logging framework, and none should
   be added.
-- **Validate untrusted input** with `EnigmaSettingValidator.Validate` (it
-  returns readable errors) before constructing a machine. Constructors throw on
-  malformed input but don't do the full permutation and reflector checks.
+- **Validate untrusted input** with `EnigmaSettingValidator.Validate` or
+  `CaesarSettingValidator.Validate` (they return readable errors) before
+  constructing a machine. A machine built from a setting runs the same checks,
+  except the name, and throws `ArgumentException`.
 - `internal` members that tests need are exposed through
   `[assembly: InternalsVisibleTo("Conundrum.Enigma.Test.Unit")]` in
   `Conundrum.Enyigma/AssemblyInfo.cs`.
@@ -225,4 +226,7 @@ dotnet test  Conundrum.Core.sln
   - the settings round trip (build → `GetSettings()` → serialize → rebuild
     gives the same output);
   - validator errors for each rule.
-- For Caesar, test the expected shift output and `Reset()`, not symmetry.
+- For Caesar, cover the fixed vectors in both directions (`CaesarVectorTests`),
+  encode → `Decode` from the same start, `Reset()`, the settings round trip, and
+  validator errors for each rule. Take expected texts from an independent
+  implementation, not from the machine's own output.
