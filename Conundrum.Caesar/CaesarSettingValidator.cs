@@ -49,6 +49,10 @@ namespace Conundrum.Caesar
             {
                 errors.Add("Starting position must be a letter A-Z.");
             }
+            if (setting.Step is < 0 or >= Alphabet.Length)
+            {
+                errors.Add($"Step must be between 0 and {Alphabet.Length - 1}.");
+            }
 
             // A bypassed letter would look the same as an encoded one, so the message could not be decoded.
             if (setting.BypassCharacters != null && setting.BypassCharacters.Any(Alphabet.IsLetter))

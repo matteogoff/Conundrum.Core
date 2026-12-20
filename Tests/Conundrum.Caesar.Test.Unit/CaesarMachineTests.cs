@@ -156,6 +156,31 @@ namespace Conundrum.Caesar.Test.Unit
         }
 
         [Theory]
+        [InlineData(0, 'C')]
+        [InlineData(1, 'D')]
+        [InlineData(25, 'B')]
+        public void Encode_ShouldMoveThePositionByTheStep(int step, char expected)
+        {
+            // Arrange
+            var caesarMachine = new CaesarMachine("ABCDEFGHIJKLMNOPQRSTUVWXYZ", 'C', step: step);
+
+            // Act
+            caesarMachine.Encode('A');
+
+            // Assert
+            Assert.Equal(expected, caesarMachine.Position);
+        }
+
+        [Theory]
+        [InlineData(-1)]
+        [InlineData(26)]
+        public void Constructor_ShouldRejectAStepOutsideTheAlphabet(int step)
+        {
+            // Act & Assert
+            Assert.Throws<ArgumentOutOfRangeException>(() => new CaesarMachine("ABCDEFGHIJKLMNOPQRSTUVWXYZ", step: step));
+        }
+
+        [Theory]
         [InlineData("", 'A')]
         [InlineData("ABCA", 'A')]
         [InlineData("ABC", 'D')]
@@ -195,6 +220,7 @@ namespace Conundrum.Caesar.Test.Unit
                 Revision = 4,
                 Map = "KRYPTOSABCDEFGHIJLMNQUVWXZ",
                 StartingPosition = 'K',
+                Step = 3,
                 BypassCharacters = { ' ' },
             };
             var caesarMachine = new CaesarMachine(source);

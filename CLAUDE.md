@@ -39,7 +39,8 @@ change to a public API here can break the server build (C-14). Its callers:
   `CipherBase`, and `Alphabet`: the A–Z checks and conversions every cipher
   shares. References `Model`.
 - **`Conundrum.Caesar/`** (`Conundrum.Caesar`): `CaesarMachine`,
-  `CaesarSettingValidator` and `CaesarCatalog` (the presets). References `Crypto` and `Model`.
+  `CaesarSettingValidator` and `CaesarCatalog` (the presets and the affine
+  alphabets). References `Crypto` and `Model`.
 - **`Conundrum.Enigma/`** (`Conundrum.Enigma`): `EnigmaMachine` and its
   parts (`EntryWheel`, `Rotor`, `Reflector`, `PlugBoard`, `UhrPlugboard`,
   `UkwD`, `LeverStepper`/`CogWheelStepper`), the model catalog in `Catalog/`
@@ -199,6 +200,8 @@ dotnet format Conundrum.Core.sln --verify-no-changes   # what CI's Lint job runs
   needs a working `Reset()` that returns it to its starting positions.
 - **Bypass characters** return unchanged *without* rotating. For Enigma the
   alphabet is `A`–`Z`; for Caesar, `A` up to the key's length (C-3).
+- **A Caesar setting with no `Step` means 1** (`CaesarMachineSetting.DefaultStep`).
+  Settings stored before there was a step rely on it.
 - **Rotor order is left to right** (slow to fast; the M4's Greek wheel first)
   whenever `EnigmaMachineSetting.Model` is set. A setting with no `Model` is
   *legacy*: rotors right to left. `EnigmaSettingUpgrader` converts it to

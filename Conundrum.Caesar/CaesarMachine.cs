@@ -8,7 +8,8 @@ using Conundrum.Model;
 namespace Conundrum.Caesar
 {
     /// <summary>
-    /// A progressive Caesar cipher: a substitution whose shift moves on by one before every letter.
+    /// A Caesar cipher: a substitution whose shift moves on by a fixed step before every letter. A step of 0 is the
+    /// classic cipher, whose shift stays where it is.
     /// </summary>
     /// <remarks>
     /// The cipher is not reciprocal. To read a message, <see cref="Decode"/> it with a machine set to the starting
@@ -21,6 +22,7 @@ namespace Conundrum.Caesar
 
         private readonly char[] keyMap;
         private readonly int length;
+        private readonly int step;
         private int position;
         private char startingPosition;
         private readonly string name;
@@ -31,10 +33,12 @@ namespace Conundrum.Caesar
         /// <param name="key">The substitution alphabet. The machine takes the letters from <c>A</c> up to the key's length.</param>
         /// <param name="startingPosition">The letter the shift starts from; <c>A</c> is no shift.</param>
         /// <param name="name">The name of the machine.</param>
+        /// <param name="step">How many letters the position moves on before each letter, from 0 to 25.</param>
         /// <exception cref="ArgumentNullException">Thrown if <paramref name="key"/> is <see langword="null"/>.</exception>
         /// <exception cref="ArgumentException">Thrown if the key is empty or repeats a character (it could not be
         /// decoded), or the starting position is outside the alphabet.</exception>
-        public CaesarMachine(string key, char startingPosition = 'A', string name = "Rotor")
+        /// <exception cref="ArgumentOutOfRangeException">Thrown if the step is outside 0–25.</exception>
+        public CaesarMachine(string key, char startingPosition = 'A', string name = "Rotor", int step = CaesarMachineSetting.DefaultStep)
         {
             ArgumentException.ThrowIfNullOrEmpty(key);
             if (key.Distinct().Count() != key.Length)
@@ -45,12 +49,15 @@ namespace Conundrum.Caesar
             {
                 throw new ArgumentException($"Starting position '{startingPosition}' is outside the key alphabet.", nameof(startingPosition));
             }
+            ArgumentOutOfRangeException.ThrowIfNegative(step);
+            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(step, Alphabet.Length);
 
             this.keyMap = key.ToCharArray();
             this.length = key.Length;
             this.startingPosition = startingPosition;
             this.position = startingPosition - 'A';
             this.name = name;
+            this.step = step;
         }
 
         /// <summary>
@@ -61,7 +68,7 @@ namespace Conundrum.Caesar
         /// <exception cref="ArgumentException">Thrown if the type is not <see cref="CaesarMachineSetting.MachineType"/>
         /// or the settings break a rule of <see cref="CaesarSettingValidator"/> (other than the name).</exception>
         public CaesarMachine(CaesarMachineSetting settings)
-            : this(EnsureValid(settings).Map, settings.StartingPosition, settings.Name)
+            : this(EnsureValid(settings).Map, settings.StartingPosition, settings.Name, settings.Step)
         {
             this.source = settings;
             if (settings.BypassCharacters != null)
@@ -83,7 +90,7 @@ namespace Conundrum.Caesar
         #endregion Properties
 
         /// <summary>
-        /// Moves the position on by one, then encodes a letter.
+        /// Moves the position on by the step, then encodes a letter.
         /// </summary>
         /// <param name="input">A letter of the alphabet, or a bypass character.</param>
         /// <returns>The encoded letter, or the bypass character unchanged.</returns>
@@ -116,7 +123,7 @@ namespace Conundrum.Caesar
         }
 
         /// <summary>
-        /// Moves the position on by one, then decodes a letter: the inverse of <see cref="Encode"/> from the same position.
+        /// Moves the position on by the step, then decodes a letter: the inverse of <see cref="Encode"/> from the same position.
         /// </summary>
         /// <param name="input">A character of the key, or a bypass character.</param>
         /// <returns>The decoded letter, or the bypass character unchanged.</returns>
@@ -149,11 +156,11 @@ namespace Conundrum.Caesar
         }
 
         /// <summary>
-        /// Rotates the position of the character in the key string
+        /// Moves the position on by the step.
         /// </summary>
         public void Rotate()
         {
-            this.position = (this.position + 1) % this.length;
+            this.position = (this.position + this.step) % this.length;
         }
 
         /// <summary>
@@ -182,6 +189,7 @@ namespace Conundrum.Caesar
                 Map = new string(this.keyMap),
                 Type = CaesarMachineSetting.MachineType,
                 StartingPosition = this.startingPosition,
+                Step = this.step,
                 Name = this.name,
                 BypassCharacters = new List<char>(this.ByPassCharacters)
             };
