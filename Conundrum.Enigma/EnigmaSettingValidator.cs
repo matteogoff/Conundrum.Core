@@ -1,3 +1,4 @@
+using Conundrum.Crypto;
 using Conundrum.Enigma.Catalog;
 using Conundrum.Model;
 
@@ -101,7 +102,7 @@ namespace Conundrum.Enigma
             {
                 errors.Add("Reflector map must contain each letter A-Z exactly once.");
             }
-            else if (!Alphabet.IsReflection(reflector.Map))
+            else if (!Wirings.IsReflection(reflector.Map))
             {
                 errors.Add("Reflector must pair letters with each other, and no letter may map to itself.");
             }

@@ -180,5 +180,51 @@ namespace Conundrum.Caesar.Test.Unit
             Assert.Equal(new[] { ' ', '-', '.' }, settings.BypassCharacters);
             Assert.Equal(new[] { ' ', '-' }, caesarMachine.ByPassCharacters);
         }
+
+        [Fact]
+        public void GetSettings_ShouldKeepTheIdentityOfItsSetting()
+        {
+            // Arrange
+            var source = new CaesarMachineSetting
+            {
+                Id = "665f1c2e9b1d4a3f2c8e7a10",
+                Date = new DateOnly(2026, 12, 20),
+                Name = "Keyword",
+                Summary = "A summary",
+                OwnerUserId = "owner-1",
+                Revision = 4,
+                Map = "KRYPTOSABCDEFGHIJLMNQUVWXZ",
+                StartingPosition = 'K',
+                BypassCharacters = { ' ' },
+            };
+            var caesarMachine = new CaesarMachine(source);
+            caesarMachine.Encode('A'); // what the machine does must not change what is saved
+
+            // Act
+            var settings = (CaesarMachineSetting)caesarMachine.GetSettings();
+
+            // Assert
+            Assert.Equivalent(source, settings, strict: true);
+            Assert.NotSame(source, settings);
+
+            // A field left at its default would pass even if the machine dropped it, so a new one must be set above.
+            var blank = new CaesarMachineSetting();
+            Assert.All(
+                typeof(CaesarMachineSetting).GetProperties().Where(p => p.CanWrite && p.Name != nameof(CaesarMachineSetting.Type)),
+                p => Assert.NotEqual(p.GetValue(blank), p.GetValue(source)));
+        }
+
+        [Fact]
+        public void GetSettings_WithoutASetting_ShouldHaveNoIdentity()
+        {
+            // Act
+            var settings = (CaesarMachineSetting)new CaesarMachine("ABCDEFGHIJKLMNOPQRSTUVWXYZ").GetSettings();
+
+            // Assert
+            Assert.Null(settings.Id);
+            Assert.Null(settings.OwnerUserId);
+            Assert.Null(settings.Summary);
+            Assert.Equal(1, settings.Revision);
+        }
     }
 }

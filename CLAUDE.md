@@ -20,7 +20,8 @@ change to a public API here can break the server build (C-14). Its callers:
 - `Ciphers/Enigma/` and `Ciphers/Caesar/`: the setting mappers call the
   validators and `EnigmaSettingUpgrader`; the keys handlers build the machines
   and run them (`EncodeTraced`, `Encode`, `Decode`).
-- `Models/EnigmaCatalogDto.cs`: reads `EnigmaCatalog`.
+- `Models/EnigmaCatalogDto.cs` and `Models/CaesarCatalogDto.cs`: read
+  `EnigmaCatalog` and `CaesarCatalog`.
 - `Factory/EnigmaMachineFactory.cs`: the `OneRotor` and `ThreeRotor` presets.
 - `Controllers/EncryptController.cs`: builds an `EnigmaMachine` itself.
 - `Persistence/MongoMappings.cs`: the BSON class maps for every model type.
@@ -34,10 +35,11 @@ change to a public API here can break the server build (C-14). Its callers:
   `ObjectId`s with `BsonClassMap`. Don't add Mongo or Newtonsoft attributes
   here. BCL attributes such as `System.Text.Json.Serialization.JsonIgnore` are
   fine.
-- **`Conundrum.Crypto/`** (`Conundrum.Crypto`): `ICipherMachine` and
-  `CipherBase`. References `Model`.
-- **`Conundrum.Caesar/`** (`Conundrum.Caesar`): `CaesarMachine` and
-  `CaesarSettingValidator`. References `Crypto` and `Model`.
+- **`Conundrum.Crypto/`** (`Conundrum.Crypto`): `ICipherMachine`,
+  `CipherBase`, and `Alphabet`: the A–Z checks and conversions every cipher
+  shares. References `Model`.
+- **`Conundrum.Caesar/`** (`Conundrum.Caesar`): `CaesarMachine`,
+  `CaesarSettingValidator` and `CaesarCatalog` (the presets). References `Crypto` and `Model`.
 - **`Conundrum.Enigma/`** (`Conundrum.Enigma`): `EnigmaMachine` and its
   parts (`EntryWheel`, `Rotor`, `Reflector`, `PlugBoard`, `UhrPlugboard`,
   `UkwD`, `LeverStepper`/`CogWheelStepper`), the model catalog in `Catalog/`
@@ -62,7 +64,8 @@ Model  ◄──  Crypto  ◄──  Caesar
 - **C-1 Inward layering.** Dependencies point toward `Model`, which references
   nothing and has no packages. The cipher projects reference only `Crypto` and
   `Model`, never each other. *Violation:* a `ProjectReference` between `Caesar`
-  and `Enigma`; any `PackageReference` in `Conundrum.Model`.
+  and `Enigma`; any `PackageReference` in `Conundrum.Model`; a helper copied
+  from one cipher project to another instead of moved to `Crypto`.
 - **C-2 No infrastructure.** No web, server, storage, DI or logging framework,
   and no I/O. Trace with `Debug.WriteLine`. *Violation:* an `ILogger`, a file
   or network call, or static mutable state in an engine project.
@@ -127,12 +130,6 @@ Model  ◄──  Crypto  ◄──  Caesar
 
 ### Documented exceptions
 
-- `CaesarMachine.GetSettings()` drops the identity fields (C-4). A gap to fix,
-  with a test; don't copy it.
-- Caesar repeats the letter and permutation checks that Enigma keeps in its
-  internal `Alphabet` class. A helper that a second cipher needs moves to
-  `Conundrum.Crypto`; it never justifies a reference between cipher projects
-  (C-1).
 - `PlugBoard` keeps a public `Add`, so it can change after construction
   (C-15). Don't call it on a machine that is in use.
 - A few files still carry `using` lines that implicit usings cover
@@ -150,7 +147,6 @@ harder, such as a new public way to construct a machine or a new member on
 - `ICipherMachine` split into smaller interfaces.
 - An Application project that owns the ports, and `Conundrum.Model` renamed
   `Conundrum.Domain`.
-- Caesar's presets moved here from the server's `CaesarCatalogProvider` (D-2).
 - One shared contract test that every `ICipherMachine` passes (settings round
   trip with identity fields, `Reset()`, bypass characters).
 

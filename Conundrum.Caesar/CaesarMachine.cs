@@ -16,6 +16,9 @@ namespace Conundrum.Caesar
     /// </remarks>
     public class CaesarMachine : CipherBase, ICipherMachine
     {
+        // The settings this machine was built from, if any; used to preserve identity fields in GetSettings.
+        private readonly CaesarMachineSetting? source;
+
         private readonly char[] keyMap;
         private readonly int length;
         private int position;
@@ -60,6 +63,7 @@ namespace Conundrum.Caesar
         public CaesarMachine(CaesarMachineSetting settings)
             : this(EnsureValid(settings).Map, settings.StartingPosition, settings.Name)
         {
+            this.source = settings;
             if (settings.BypassCharacters != null)
             {
                 this.ByPassCharacters.AddRange(settings.BypassCharacters);
@@ -162,13 +166,19 @@ namespace Conundrum.Caesar
         }
 
         /// <summary>
-        /// Returns the settings of the cipher machine.
+        /// Returns the settings of the cipher machine, with the starting position it was given.
         /// </summary>
+        /// <returns>A new setting. It keeps the id, date, summary, owner and revision of the setting the machine was
+        /// built from, so it saves as an update.</returns>
         public ICipherSetting GetSettings()
         {
-            // Assuming a basic implementation for demonstration purposes.
             return new CaesarMachineSetting
             {
+                Id = this.source?.Id,
+                Date = this.source?.Date ?? default,
+                Summary = this.source?.Summary,
+                OwnerUserId = this.source?.OwnerUserId,
+                Revision = this.source?.Revision ?? 1,
                 Map = new string(this.keyMap),
                 Type = CaesarMachineSetting.MachineType,
                 StartingPosition = this.startingPosition,
