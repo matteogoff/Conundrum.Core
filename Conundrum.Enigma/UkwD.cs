@@ -1,3 +1,5 @@
+using Conundrum.Crypto;
+
 namespace Conundrum.Enigma
 {
     /// <summary>

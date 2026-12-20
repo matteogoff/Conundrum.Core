@@ -22,10 +22,10 @@ target **.NET 10** with `ImplicitUsings` and `Nullable` enabled.
 | Project | Folder | Purpose |
 | --- | --- | --- |
 | `Conundrum.Model` | `Conundrum.Model/` | Settings models and persistence interfaces. Base layer: no internal or package dependencies. |
-| `Conundrum.Crypto` | `Conundrum.Crypto/` | The `ICipherMachine` contract and the `CipherBase` base class. |
-| `Conundrum.Caesar` | `Conundrum.Caesar/` | `CaesarMachine`, a rotating Caesar-shift cipher, and `CaesarSettingValidator`. |
+| `Conundrum.Crypto` | `Conundrum.Crypto/` | The `ICipherMachine` contract, the `CipherBase` base class, and `Alphabet`, the A–Z helpers the ciphers share. |
+| `Conundrum.Caesar` | `Conundrum.Caesar/` | `CaesarMachine`, a rotating Caesar-shift cipher, its presets (`CaesarCatalog`) and `CaesarSettingValidator`. |
 | `Conundrum.Enigma` | `Conundrum.Enigma/` | `EnigmaMachine`, its parts (`EntryWheel`, `Rotor`, `Reflector`, `PlugBoard`, `UhrPlugboard`, `UkwD`, the steppers), the model catalog (`Catalog/`), `EnigmaSettingUpgrader` and `EnigmaSettingValidator`. |
-| `Conundrum.Caesar.Test.Unit` | `Tests/Conundrum.Caesar.Test.Unit/` | Tests for the Caesar machine, its vectors and the validator. |
+| `Conundrum.Caesar.Test.Unit` | `Tests/Conundrum.Caesar.Test.Unit/` | Tests for the Caesar machine, its vectors, presets and the validator. |
 | `Conundrum.Enigma.Test.Unit` | `Tests/Conundrum.Enigma.Test.Unit/` | Tests for the Enigma machine, its parts, settings round trips and the validator. |
 | `Conundrum.Core.Tests.Integration` | `Tests/Conundrum.Core.Tests.Integration/` | Cross-project tests: settings → JSON → machine → encode/decode, mid-message resume, and the `Type` discriminator across ciphers. |
 
@@ -134,7 +134,7 @@ because a reciprocal machine has no separate direction. `GetPositions()` returns
 a single entry keyed `"Caesar"`.
 
 With the plain alphabet and start `Z`, the first shift is 0 and the machine is
-the Trithemius cipher.
+the Trithemius cipher. It is one of the presets in `CaesarCatalog.Presets`.
 
 ### Settings and validation
 
@@ -159,9 +159,9 @@ custom converters.
 
 Machines can be rebuilt from their settings (`new EnigmaMachine(setting)`,
 `new CaesarMachine(setting)`). This gives a full round trip: build, then
-`GetSettings()`, then persist, reload and rebuild. `EnigmaMachine.GetSettings()`
-carries `Id`, `Date` and `Summary` over from the setting it was built from, so
-the result can be saved as an update.
+`GetSettings()`, then persist, reload and rebuild. `GetSettings()` carries `Id`,
+`Date`, `Summary`, `OwnerUserId` and `Revision` over from the setting the machine
+was built from, so the result can be saved as an update.
 
 **Validate before you build** from untrusted input:
 `EnigmaSettingValidator.Validate(setting)` returns a list of readable errors,

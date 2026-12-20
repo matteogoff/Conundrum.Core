@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using Conundrum.Crypto;
 using Conundrum.Model;
 
 namespace Conundrum.Enigma
@@ -69,7 +70,7 @@ namespace Conundrum.Enigma
             string name, bool steps, bool notchOnBody)
         {
             var label = string.IsNullOrEmpty(name) ? "a rotor" : $"rotor {name}";
-            (this._forward, this._inverse) = Alphabet.Tables(wiring, label);
+            (this._forward, this._inverse) = Wirings.Tables(wiring, label);
             if (notches == null || !notches.All(Alphabet.IsLetter))
             {
                 throw new ArgumentException($"The turnover letters of {label} must be letters A-Z.");

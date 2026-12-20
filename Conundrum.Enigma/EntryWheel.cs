@@ -1,3 +1,5 @@
+using Conundrum.Crypto;
+
 namespace Conundrum.Enigma
 {
     /// <summary>
@@ -43,7 +45,7 @@ namespace Conundrum.Enigma
         /// <exception cref="ArgumentException">Thrown when the wiring is not a permutation of A–Z.</exception>
         public EntryWheel(string wiring)
         {
-            var (_, inverse) = Alphabet.Tables(wiring, "the entry wheel");
+            var (_, inverse) = Wirings.Tables(wiring, "the entry wheel");
             this.Wiring = wiring;
             this._keyToContact = inverse;
         }

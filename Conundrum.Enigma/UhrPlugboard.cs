@@ -1,3 +1,4 @@
+using Conundrum.Crypto;
 using Conundrum.Model;
 
 namespace Conundrum.Enigma

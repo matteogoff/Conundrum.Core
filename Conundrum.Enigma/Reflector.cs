@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using Conundrum.Crypto;
 using Conundrum.Model;
 
 namespace Conundrum.Enigma
@@ -82,8 +83,8 @@ namespace Conundrum.Enigma
             int? position, int ringSetting, List<string>? pairs)
         {
             var label = string.IsNullOrEmpty(name) ? "the reflector" : $"reflector {name}";
-            Alphabet.Tables(map, label);
-            if (!Alphabet.IsReflection(map))
+            Wirings.Tables(map, label);
+            if (!Wirings.IsReflection(map))
             {
                 throw new ArgumentException($"The wiring of {label} must pair letters, with no letter on itself.");
             }
