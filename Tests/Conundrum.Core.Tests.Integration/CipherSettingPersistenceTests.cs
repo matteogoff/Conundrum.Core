@@ -136,7 +136,7 @@ namespace Conundrum.Core.Tests.Integration
         }
 
         [Fact]
-        public void CaesarSetting_StoredBeforeBypassCharacters_StillLoads()
+        public void CaesarSetting_StoredBeforeBypassCharactersAndSteps_StillLoads()
         {
             // Arrange
             var json = $$"""{ "Type": "Caesar", "Name": "Old", "Map": "{{Alphabet}}", "StartingPosition": "A" }""";
@@ -154,6 +154,7 @@ namespace Conundrum.Core.Tests.Integration
         {
             // Arrange
             var original = CreateCaesarSetting();
+            original.Step = 3;
             var machine = new CaesarMachine(original);
             EncodeAll(machine, "HELLO");
 
@@ -166,6 +167,7 @@ namespace Conundrum.Core.Tests.Integration
             Assert.Equal(original.Name, reloaded.Name);
             Assert.Equal(original.Map, reloaded.Map);
             Assert.Equal(original.StartingPosition, reloaded.StartingPosition);
+            Assert.Equal(original.Step, reloaded.Step);
             Assert.Equal(original.BypassCharacters, reloaded.BypassCharacters);
         }
     }
