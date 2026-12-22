@@ -3,6 +3,7 @@ using Conundrum.Caesar;
 using Conundrum.Crypto;
 using Conundrum.Enigma;
 using Conundrum.Model;
+using Conundrum.Vigenere;
 
 namespace Conundrum.Core.Tests.Integration
 {
@@ -31,6 +32,7 @@ namespace Conundrum.Core.Tests.Integration
             {
                 EnigmaMachineSetting.MachineType => new EnigmaMachine(JsonSerializer.Deserialize<EnigmaMachineSetting>(json)!),
                 CaesarMachineSetting.MachineType => new CaesarMachine(JsonSerializer.Deserialize<CaesarMachineSetting>(json)!),
+                VigenereMachineSetting.MachineType => new VigenereMachine(JsonSerializer.Deserialize<VigenereMachineSetting>(json)!),
                 _ => throw new InvalidOperationException($"Unknown cipher type '{header.Type}'."),
             };
         }
@@ -55,6 +57,14 @@ namespace Conundrum.Core.Tests.Integration
             BypassCharacters = { ' ' },
         };
 
+        private static VigenereMachineSetting CreateVigenereSetting() => new()
+        {
+            Name = "Queenly",
+            Variant = VigenereVariants.Autokey,
+            Key = "QUEENLY",
+            BypassCharacters = { ' ' },
+        };
+
         [Fact]
         public void MixedCollection_RebuildsTheRightMachineForEachDocument()
         {
@@ -63,6 +73,7 @@ namespace Conundrum.Core.Tests.Integration
             {
                 JsonSerializer.Serialize(CreateEnigmaSetting()),
                 JsonSerializer.Serialize(CreateCaesarSetting()),
+                JsonSerializer.Serialize(CreateVigenereSetting()),
             };
 
             // Act
@@ -71,6 +82,7 @@ namespace Conundrum.Core.Tests.Integration
             // Assert
             Assert.IsType<EnigmaMachine>(machines[0]);
             Assert.IsType<CaesarMachine>(machines[1]);
+            Assert.IsType<VigenereMachine>(machines[2]);
         }
 
         [Fact]
@@ -79,14 +91,17 @@ namespace Conundrum.Core.Tests.Integration
             // Arrange
             var enigmaJson = JsonSerializer.Serialize(new EnigmaMachineSetting());
             var caesarJson = JsonSerializer.Serialize(new CaesarMachineSetting());
+            var vigenereJson = JsonSerializer.Serialize(new VigenereMachineSetting());
 
             // Act
             var enigma = JsonSerializer.Deserialize<CipherSetting>(enigmaJson)!;
             var caesar = JsonSerializer.Deserialize<CipherSetting>(caesarJson)!;
+            var vigenere = JsonSerializer.Deserialize<CipherSetting>(vigenereJson)!;
 
             // Assert
             Assert.Equal(EnigmaMachineSetting.MachineType, enigma.Type);
             Assert.Equal(CaesarMachineSetting.MachineType, caesar.Type);
+            Assert.Equal(VigenereMachineSetting.MachineType, vigenere.Type);
         }
 
         [Fact]
@@ -169,6 +184,26 @@ namespace Conundrum.Core.Tests.Integration
             Assert.Equal(original.StartingPosition, reloaded.StartingPosition);
             Assert.Equal(original.Step, reloaded.Step);
             Assert.Equal(original.BypassCharacters, reloaded.BypassCharacters);
+        }
+
+        [Fact]
+        public void VigenereSetting_StoredHalfwayThroughTheMessage_ReadsTheRest()
+        {
+            // Arrange
+            var json = JsonSerializer.Serialize(CreateVigenereSetting());
+            var ciphertext = EncodeAll(BuildMachine(json), "ATTACK AT DAWN");
+            var reader = (VigenereMachine)BuildMachine(json);
+            var start = string.Concat(ciphertext[..7].Select(reader.Decode));
+
+            // Act
+            var halfway = JsonSerializer.Deserialize<VigenereMachineSetting>(JsonSerializer.Serialize((VigenereMachineSetting)reader.GetSettings()))!;
+            halfway.Key = reader.UpcomingKey;
+            var rest = string.Concat(ciphertext[7..].Select(new VigenereMachine(halfway).Decode));
+
+            // Assert
+            Assert.Equal("QNXEPV YT WTWP", ciphertext);
+            Assert.Equal("ATTACK ", start);
+            Assert.Equal("AT DAWN", rest);
         }
     }
 }
