@@ -22,7 +22,7 @@ target **.NET 10** with `ImplicitUsings` and `Nullable` enabled.
 | Project | Folder | Purpose |
 | --- | --- | --- |
 | `Conundrum.Model` | `Conundrum.Model/` | Settings models and persistence interfaces. Base layer: no internal or package dependencies. |
-| `Conundrum.Crypto` | `Conundrum.Crypto/` | The `ICipherMachine` contract, the `CipherBase` base class, and `Alphabet`, the A–Z helpers the ciphers share. |
+| `Conundrum.Crypto` | `Conundrum.Crypto/` | The `ICipherMachine` contract, the `CipherBase` base class, `Alphabet`, the A–Z helpers the ciphers share, and `CipherAbout`, the sentence and paragraph each catalog says about its cipher. |
 | `Conundrum.Caesar` | `Conundrum.Caesar/` | `CaesarMachine`, a Caesar cipher with a fixed or a moving shift, its presets (`CaesarCatalog`) and `CaesarSettingValidator`. |
 | `Conundrum.Vigenere` | `Conundrum.Vigenere/` | `VigenereMachine`, its letter rules and key rules, the variants (`VigenereCatalog`) and `VigenereSettingValidator`. |
 | `Conundrum.Enigma` | `Conundrum.Enigma/` | `EnigmaMachine`, its parts (`EntryWheel`, `Rotor`, `Reflector`, `PlugBoard`, `UhrPlugboard`, `UkwD`, the steppers), the model catalog (`Catalog/`), `EnigmaSettingUpgrader` and `EnigmaSettingValidator`. |
@@ -89,8 +89,11 @@ the models differ is a part behind a small interface:
 
 `EnigmaCatalog` lists the models (`EnigmaModels`: `EnigmaI`, `M3`, `M4`, `D`,
 `K`, `SwissK`, `Railway`, `RailwayBP`, `G31`, `G312`, `G260`, `T`) with their
-rotor boxes, reflectors and which variant of each part they use. A setting
-whose `Model` is `Custom` carries its own wirings instead.
+rotor boxes, reflectors and which variant of each part they use. Each model
+also has a `Group` and a `Note` for a list to show, and `EnigmaCatalog.About`
+describes the machine, as `CaesarCatalog.About` and `VigenereCatalog.About`
+describe theirs. A setting whose `Model` is `Custom` carries its own wirings
+instead.
 
 Each key press:
 

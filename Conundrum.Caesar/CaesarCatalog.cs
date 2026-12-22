@@ -30,6 +30,16 @@ namespace Conundrum.Caesar
         private const string Reversed = "ZYXWVUTSRQPONMLKJIHGFEDCBA";
 
         /// <summary>
+        /// What to tell a reader about the cipher.
+        /// </summary>
+        public static CipherAbout About { get; } = new(
+            "Moves every letter a fixed number of places along the alphabet.",
+            "A Caesar cipher moves every letter the same number of places along the alphabet. Julius Caesar used a shift " +
+            "of three for his private letters. It is easy to break: there are only 25 shifts to try, and the most common " +
+            "letter gives the shift away. A mixed alphabet, and a shift that moves with every letter, were the first " +
+            "attempts to fix that. This form offers both.");
+
+        /// <summary>
         /// The ready-made ciphers. A new setting starts from the first.
         /// </summary>
         public static IReadOnlyList<CaesarPreset> Presets { get; } = Array.AsReadOnly(new CaesarPreset[]

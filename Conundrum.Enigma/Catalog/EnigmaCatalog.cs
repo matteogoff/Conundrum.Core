@@ -1,3 +1,5 @@
+using Conundrum.Crypto;
+
 namespace Conundrum.Enigma.Catalog
 {
     /// <summary>
@@ -56,6 +58,12 @@ namespace Conundrum.Enigma.Catalog
         private const string CommercialIII = "CJGDPSHKTURAWZXFMYNQOBVLIE";
         private const string CommercialUkw = "IMETCGFRAYSQBZXWLHKDVUPOJN";
 
+        // The groups a client lists the models in.
+        private const string ArmyGroup = "Army and Air Force";
+        private const string NavyGroup = "Navy";
+        private const string CommercialGroup = "Commercial";
+        private const string CounterGroup = "Counter machines";
+
         // Zählwerk G turnovers, the same on every G whatever its wiring.
         private const string GTurnoversI = "SUVWZABCEFGIKLOPQ";
         private const string GTurnoversII = "STVYZACDFGHKMNQ";
@@ -86,6 +94,8 @@ namespace Conundrum.Enigma.Catalog
             {
                 Id = EnigmaModels.EnigmaI,
                 Name = "Enigma I",
+                Group = ArmyGroup,
+                Note = "1932–45. The Air Force added the UKW-D and the Uhr in 1944.",
                 EntryWheel = EntryWheel.AlphabeticalWiring,
                 Stepping = StepperKind.Lever,
                 Rotors = MilitaryRotors.Take(5).ToArray(),
@@ -97,6 +107,8 @@ namespace Conundrum.Enigma.Catalog
             {
                 Id = EnigmaModels.M3,
                 Name = "Enigma M3",
+                Group = NavyGroup,
+                Note = "From 1934. Rotors VI to VIII have two notches.",
                 EntryWheel = EntryWheel.AlphabeticalWiring,
                 Stepping = StepperKind.Lever,
                 Rotors = MilitaryRotors,
@@ -107,6 +119,8 @@ namespace Conundrum.Enigma.Catalog
             {
                 Id = EnigmaModels.M4,
                 Name = "Enigma M4",
+                Group = NavyGroup,
+                Note = "U-boats, from 1942. A Greek wheel beside a thin reflector.",
                 EntryWheel = EntryWheel.AlphabeticalWiring,
                 Stepping = StepperKind.Lever,
                 Rotors = MilitaryRotors,
@@ -122,6 +136,8 @@ namespace Conundrum.Enigma.Catalog
             {
                 Id = EnigmaModels.D,
                 Name = "Enigma D",
+                Group = CommercialGroup,
+                Note = "1926. The first with a reflector that can be set.",
                 EntryWheel = EntryWheel.KeyboardWiring,
                 Stepping = StepperKind.Lever,
                 // The notch is on the body: turnover Z at ring A, moving with the ring.
@@ -139,6 +155,8 @@ namespace Conundrum.Enigma.Catalog
             {
                 Id = EnigmaModels.K,
                 Name = "Enigma K",
+                Group = CommercialGroup,
+                Note = "1927. As the D, with the notch on the letter ring.",
                 EntryWheel = EntryWheel.KeyboardWiring,
                 Stepping = StepperKind.Lever,
                 Rotors = new WheelDefinition[]
@@ -154,6 +172,8 @@ namespace Conundrum.Enigma.Catalog
             {
                 Id = EnigmaModels.SwissK,
                 Name = "Swiss-K",
+                Group = CommercialGroup,
+                Note = "The K as rewired for the Swiss Air Force, from 1939.",
                 EntryWheel = EntryWheel.KeyboardWiring,
                 Stepping = StepperKind.Lever,
                 Rotors = new WheelDefinition[]
@@ -169,6 +189,8 @@ namespace Conundrum.Enigma.Catalog
             {
                 Id = EnigmaModels.Railway,
                 Name = "Railway Enigma",
+                Group = CommercialGroup,
+                Note = "The K as rewired for the German railway, 1940–41.",
                 EntryWheel = EntryWheel.KeyboardWiring,
                 Stepping = StepperKind.Lever,
                 Rotors = new WheelDefinition[]
@@ -184,6 +206,8 @@ namespace Conundrum.Enigma.Catalog
             {
                 Id = EnigmaModels.RailwayBP,
                 Name = "Railway Enigma (Bletchley Park wiring)",
+                Group = CommercialGroup,
+                Note = "The same machine as Bletchley Park reconstructed it.",
                 EntryWheel = EntryWheel.KeyboardWiring,
                 Stepping = StepperKind.Lever,
                 Rotors = new WheelDefinition[]
@@ -195,17 +219,19 @@ namespace Conundrum.Enigma.Catalog
                 Reflectors = new[] { new ReflectorDefinition("UKW", "QYHOGNECVPUZTFDJAXWMKISRBL") },
                 ReflectorSettable = true,
             },
-            ZaehlwerkG(EnigmaModels.G31, "Zählwerk Enigma A28 / G31", CommercialI, CommercialII, CommercialIII, CommercialUkw),
-            ZaehlwerkG(EnigmaModels.G312, "Abwehr Enigma G-312",
+            ZaehlwerkG(EnigmaModels.G31, "Zählwerk Enigma A28 / G31", "Moves like an odometer, and counts the keys.", CommercialI, CommercialII, CommercialIII, CommercialUkw),
+            ZaehlwerkG(EnigmaModels.G312, "Abwehr Enigma G-312", "The Abwehr’s machine now at Bletchley Park.",
                 "DMTWSILRUYQNKFEJCAZBPGXOHV", "HQZGPJTMOBLNCIFDYAWVEUSRKX", "UQNTLSZFMREHDPXKIBVYGJCWOA",
                 "RULQMZJSYGOCETKWDAHNBXPVIF"),
-            ZaehlwerkG(EnigmaModels.G260, "Abwehr Enigma G-260",
+            ZaehlwerkG(EnigmaModels.G260, "Abwehr Enigma G-260", "The Abwehr’s machine found in Argentina.",
                 "RCSPBLKQAUMHWYTIFZVGOJNEXD", "WCMIBVPJXAROSGNDLZKEYHUFQT", "FVDHZELSQMAXOKYIWPGCBUJTNR",
                 CommercialUkw),
             new()
             {
                 Id = EnigmaModels.T,
                 Name = "Enigma T (Tirpitz)",
+                Group = NavyGroup,
+                Note = "“Tirpitz”, 1942, for the Japanese navy. Rotors with five notches.",
                 EntryWheel = EntryWheel.TirpitzWiring,
                 Stepping = StepperKind.Lever,
                 Rotors = new WheelDefinition[]
@@ -225,6 +251,16 @@ namespace Conundrum.Enigma.Catalog
         };
 
         /// <summary>
+        /// What to tell a reader about the machine.
+        /// </summary>
+        public static CipherAbout About { get; } = new(
+            "A rotor machine that rewires itself after every key.",
+            "An Enigma sends each letter through a plugboard, three or four wired rotors and a reflector. The rotors " +
+            "turn with every key, so the wiring keeps changing. Germany's armed forces used it through the Second " +
+            "World War. Polish mathematicians first broke it in 1932, and Bletchley Park read it during the war. Its " +
+            "weakness is that a letter never comes out as itself.");
+
+        /// <summary>
         /// Every catalog model, in display order.
         /// </summary>
         public static IReadOnlyList<EnigmaModelDefinition> Models => AllModels;
@@ -236,13 +272,15 @@ namespace Conundrum.Enigma.Catalog
         /// <returns>The model, or <see langword="null"/> when there is no such model (including <see cref="EnigmaModels.Custom"/>).</returns>
         public static EnigmaModelDefinition? Find(string? id) => AllModels.FirstOrDefault(m => m.Id == id);
 
-        private static EnigmaModelDefinition ZaehlwerkG(string id, string name, string rotorI, string rotorII,
+        private static EnigmaModelDefinition ZaehlwerkG(string id, string name, string note, string rotorI, string rotorII,
             string rotorIII, string ukw)
         {
             return new EnigmaModelDefinition
             {
                 Id = id,
                 Name = name,
+                Group = CounterGroup,
+                Note = note,
                 EntryWheel = EntryWheel.KeyboardWiring,
                 Stepping = StepperKind.CogWheel,
                 Rotors = new WheelDefinition[]

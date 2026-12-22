@@ -29,6 +29,12 @@ namespace Conundrum.Enigma.Catalog
         /// <summary>The display name.</summary>
         public required string Name { get; init; }
 
+        /// <summary>The family to list the model under, such as <c>"Navy"</c>.</summary>
+        public required string Group { get; init; }
+
+        /// <summary>One or two short sentences on when it was used and what sets it apart.</summary>
+        public required string Note { get; init; }
+
         /// <summary>The entry wheel wiring (Crypto Museum form).</summary>
         public required string EntryWheel { get; init; }
 
