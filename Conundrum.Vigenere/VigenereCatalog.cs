@@ -56,6 +56,16 @@ namespace Conundrum.Vigenere
         public const int MaxKeyLength = 40;
 
         /// <summary>
+        /// What to tell a reader about the cipher.
+        /// </summary>
+        public static CipherAbout About { get; } = new(
+            "A key word changes the shift with every letter.",
+            "A Vigenère cipher is a Caesar cipher whose shift changes with every letter. Each letter of a key word is one " +
+            "shift, and the word repeats. Giovan Battista Bellaso described it in 1553, and it was later credited to " +
+            "Blaise de Vigenère. For three centuries nobody published a way to break it. In 1863 Friedrich Kasiski " +
+            "showed that repeats in the ciphertext give away the length of the key.");
+
+        /// <summary>
         /// Every variant, in display order. A new setting starts from the first.
         /// </summary>
         public static IReadOnlyList<VigenereVariantDefinition> Variants { get; } = Array.AsReadOnly(new VigenereVariantDefinition[]

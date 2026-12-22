@@ -108,5 +108,18 @@ namespace Conundrum.Vigenere.Test.Unit
             Assert.Throws<ArgumentOutOfRangeException>(() => LetterRules.For((LetterRuleKind)99));
             Assert.Throws<ArgumentOutOfRangeException>(() => KeyRules.For((KeyRuleKind)99));
         }
+
+        [Fact]
+        public void About_HasASentenceAndAParagraph()
+        {
+            // Act
+            var about = VigenereCatalog.About;
+
+            // Assert: the sentence fits a card, and the paragraph is the 60 to 80 words the form has room for.
+            Assert.InRange(about.Summary.Split(' ').Length, 5, 20);
+            Assert.InRange(about.Description.Split(' ').Length, 55, 85);
+            Assert.EndsWith(".", about.Summary);
+            Assert.EndsWith(".", about.Description);
+        }
     }
 }

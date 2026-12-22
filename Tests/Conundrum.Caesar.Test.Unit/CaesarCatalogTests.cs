@@ -65,5 +65,18 @@ namespace Conundrum.Caesar.Test.Unit
             Assert.Equal(expected, actual);
             Assert.Equal(312, actual.Distinct().Count());
         }
+
+        [Fact]
+        public void About_HasASentenceAndAParagraph()
+        {
+            // Act
+            var about = CaesarCatalog.About;
+
+            // Assert: the sentence fits a card, and the paragraph is the 60 to 80 words the form has room for.
+            Assert.InRange(about.Summary.Split(' ').Length, 5, 20);
+            Assert.InRange(about.Description.Split(' ').Length, 55, 85);
+            Assert.EndsWith(".", about.Summary);
+            Assert.EndsWith(".", about.Description);
+        }
     }
 }

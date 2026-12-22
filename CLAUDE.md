@@ -27,7 +27,10 @@ change to a public API here can break the server build (C-14). Its callers:
 - `Factory/EnigmaMachineFactory.cs`: the `OneRotor` and `ThreeRotor` presets.
 - `Controllers/EncryptController.cs`: builds an `EnigmaMachine` itself.
 - `Persistence/MongoMappings.cs`: the BSON class maps for every model type.
-- `Persistence/CipherSettingsInitializer.cs`: `EnigmaSettingUpgrader.IsLegacy`.
+- `Ciphers/<Type>/<Type>ServiceCollectionExtensions.cs`: each catalog's
+  `About.Summary`, for the type list.
+- `Ciphers/<Type>/<Type>StarterSettings.cs`: `CaesarCatalog.Presets`,
+  `VigenereCatalog.Variants` and `EnigmaSettingUpgrader.IsLegacy`.
 
 ## Project map
 
@@ -39,7 +42,8 @@ change to a public API here can break the server build (C-14). Its callers:
   fine.
 - **`Conundrum.Crypto/`** (`Conundrum.Crypto`): `ICipherMachine`,
   `CipherBase`, and `Alphabet`: the A–Z checks and conversions every cipher
-  shares. References `Model`.
+  shares. Also `CipherAbout`, the sentence and the paragraph that each
+  catalog's `About` tells a reader (D-11). References `Model`.
 - **`Conundrum.Caesar/`** (`Conundrum.Caesar`): `CaesarMachine`,
   `CaesarSettingValidator` and `CaesarCatalog` (the presets and the affine
   alphabets). References `Crypto` and `Model`.
