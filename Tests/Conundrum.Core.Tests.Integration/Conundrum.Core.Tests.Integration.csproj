@@ -27,6 +27,7 @@
     <ProjectReference Include="..\..\Conundrum.Crypto\Conundrum.Crypto.csproj" />
     <ProjectReference Include="..\..\Conundrum.Enigma\Conundrum.Enigma.csproj" />
     <ProjectReference Include="..\..\Conundrum.Model\Conundrum.Model.csproj" />
+    <ProjectReference Include="..\..\Conundrum.Vigenere\Conundrum.Vigenere.csproj" />
   </ItemGroup>
 
   <ItemGroup>

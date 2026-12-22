@@ -1,9 +1,9 @@
 # Conundrum.Core
 
 The cipher engine for **Conundrum**, a cipher-machine simulator. It provides .NET
-implementations of classic encryption devices (a rotating Caesar cipher and a
-simplified Enigma machine) behind a common `ICipherMachine` contract. It also
-holds the storage-agnostic settings models used to persist and transfer machine
+implementations of classic ciphers (the Enigma machines, a Caesar cipher with a
+fixed or a moving shift, and the Vigenère cipher with its relatives) behind a
+common `ICipherMachine` contract. It also holds the storage-agnostic settings models used to persist and transfer machine
 configurations.
 
 The ASP.NET Core back end (`conundrum-ui-angular.Server`) uses this library to
@@ -16,7 +16,7 @@ NuGet dependencies of its own, and can be referenced by any .NET 10 host.
 
 ## Solution layout
 
-`Conundrum.Core.sln` has four class libraries and two xUnit test projects. All
+`Conundrum.Core.sln` has five class libraries and four xUnit test projects. All
 target **.NET 10** with `ImplicitUsings` and `Nullable` enabled.
 
 | Project | Folder | Purpose |
@@ -24,12 +24,15 @@ target **.NET 10** with `ImplicitUsings` and `Nullable` enabled.
 | `Conundrum.Model` | `Conundrum.Model/` | Settings models and persistence interfaces. Base layer: no internal or package dependencies. |
 | `Conundrum.Crypto` | `Conundrum.Crypto/` | The `ICipherMachine` contract, the `CipherBase` base class, and `Alphabet`, the A–Z helpers the ciphers share. |
 | `Conundrum.Caesar` | `Conundrum.Caesar/` | `CaesarMachine`, a Caesar cipher with a fixed or a moving shift, its presets (`CaesarCatalog`) and `CaesarSettingValidator`. |
+| `Conundrum.Vigenere` | `Conundrum.Vigenere/` | `VigenereMachine`, its letter rules and key rules, the variants (`VigenereCatalog`) and `VigenereSettingValidator`. |
 | `Conundrum.Enigma` | `Conundrum.Enigma/` | `EnigmaMachine`, its parts (`EntryWheel`, `Rotor`, `Reflector`, `PlugBoard`, `UhrPlugboard`, `UkwD`, the steppers), the model catalog (`Catalog/`), `EnigmaSettingUpgrader` and `EnigmaSettingValidator`. |
 | `Conundrum.Caesar.Test.Unit` | `Tests/Conundrum.Caesar.Test.Unit/` | Tests for the Caesar machine, its vectors, presets and the validator. |
+| `Conundrum.Vigenere.Test.Unit` | `Tests/Conundrum.Vigenere.Test.Unit/` | Tests for the Vigenère machine, its published vectors, the variants and the validator. |
 | `Conundrum.Enigma.Test.Unit` | `Tests/Conundrum.Enigma.Test.Unit/` | Tests for the Enigma machine, its parts, settings round trips and the validator. |
 | `Conundrum.Core.Tests.Integration` | `Tests/Conundrum.Core.Tests.Integration/` | Cross-project tests: settings → JSON → machine → encode/decode, mid-message resume, and the `Type` discriminator across ciphers. |
 
-> The Caesar machine's persisted type string is `"Caesar"`.
+> The persisted type strings are `"Enigma"`, `"Caesar"` and `"Vigenere"`, the
+> last with no accent.
 
 `36-TheEnigmaMachine.pdf` in the repository root is background reading on how
 the historical machine works.
@@ -43,8 +46,9 @@ Conundrum.Model   (no dependencies)
       ▲
 Conundrum.Crypto  (-> Model)
       ▲
-      ├── Conundrum.Caesar  (-> Crypto, Model)
-      └── Conundrum.Enigma  (-> Crypto, Model)
+      ├── Conundrum.Caesar    (-> Crypto, Model)
+      ├── Conundrum.Vigenere  (-> Crypto, Model)
+      └── Conundrum.Enigma    (-> Crypto, Model)
 ```
 
 Dependencies point inward toward `Model`. The cipher projects never reference
@@ -142,6 +146,33 @@ machine is the Trithemius cipher. It is one of the presets in
 `CaesarCatalog.Presets`. `CaesarCatalog.Multipliers` has the twelve affine
 alphabets.
 
+### The Vigenère machine
+
+`VigenereMachine` changes each letter of the message with one letter of a key.
+In the basic cipher a key letter is a shift (`A` is 0, `B` is 1), so `LEMON`
+shifts by 11, 4, 12, 14 and 13, and then starts again: `ATTACKATDAWN` becomes
+`LXFOPVEFRNHR`.
+
+The five variants are entries in `VigenereCatalog`. Each names two parts, and the
+machine has no code for any one variant:
+
+| Variant | Letter rule (`ILetterRule`) | Key rule (`IKeyRule`) | Key | Reciprocal |
+| --- | --- | --- | --- | --- |
+| `Vigenere` | letter + key | repeat | A–Z | no |
+| `Gronsfeld` | letter + key | repeat | 0–9 | no |
+| `Beaufort` | key − letter | repeat | A–Z | yes |
+| `VariantBeaufort` | letter − key | repeat | A–Z | no |
+| `Autokey` | letter + key | continue with the message | A–Z | no |
+
+The state is `UpcomingKey`: the key letters still to come, as many as the key
+has. Each letter of the message takes the first one. The repeat rule then puts it
+back at the end; the Autokey rule adds the plaintext letter instead. To carry on
+mid-message, build a machine whose `Key` is the upcoming key.
+
+`Decode` is the inverse of `Encode` from the same place in the key. `GetSettings()`
+returns the key the machine was given, not the upcoming one, and `GetPositions()`
+returns the next key letter under `"Vigenere"`.
+
 ### Settings and validation
 
 The `Conundrum.Model` types are plain `[Serializable]` classes with get/set
@@ -153,6 +184,7 @@ custom converters.
 | `ICipherSetting` / `CipherSetting` | `Id` (`string?`), `Name`, `Type`, `Date` (`DateOnly`), `Summary`. Collection `"Ciphers"`. |
 | `EnigmaMachineSetting` | `Type = "Enigma"`, `Model` (catalog id, `"Custom"`, or `null` for legacy), `Rotors` (left to right), `Reflector`, `Plugboard`, `Uhr`, `BypassCharacters`. |
 | `CaesarMachineSetting` | `Type = "Caesar"`, `Map` (the key), `StartingPosition`, `Step` (1 when a stored setting has none), `BypassCharacters`. |
+| `VigenereMachineSetting` | `Type = "Vigenere"`, `Variant` (catalog id), `Key`, `BypassCharacters`. |
 | `RotorSetting` | `Name`, `Map`, `Notches` (turnover letters), `StartingPosition`, `Position` (`int?`), `RingSetting` (0 = ring A). For a catalog model, `Map` and `Notches` may be empty: the catalog supplies them. |
 | `ReflectorSetting` | `Name`, `Map`; for a settable reflector `StartingPosition`, `RingSetting`, `Position` (`int?`); for UKW-D the twelve key-sheet `Pairs`. |
 | `UhrSetting` | `Position` (0–39). The plugboard's ten pairs, in order, are the Uhr cabling. |
@@ -164,7 +196,8 @@ custom converters.
 (0–25) resumes a saved mid-message state.
 
 Machines can be rebuilt from their settings (`new EnigmaMachine(setting)`,
-`new CaesarMachine(setting)`). This gives a full round trip: build, then
+`new CaesarMachine(setting)`,
+`new VigenereMachine(setting)`). This gives a full round trip: build, then
 `GetSettings()`, then persist, reload and rebuild. `GetSettings()` carries `Id`,
 `Date`, `Summary`, `OwnerUserId` and `Revision` over from the setting the machine
 was built from, so the result can be saved as an update.
@@ -193,6 +226,12 @@ starting position is a letter `A`–`Z`, that the step is 0 to 25, and that no
 bypass character is a letter `A`–`Z` (a bypassed letter would look like an encoded one, so the message could
 not be decoded). `new CaesarMachine(setting)` throws on the same errors, again
 except for the name.
+
+`VigenereSettingValidator.Validate(setting)` checks the type and name, that the
+variant is in the catalog, that the key has 1 to 40 characters and only those the
+variant takes (letters, or digits for a Gronsfeld), and the same rule for bypass
+characters. `new VigenereMachine(setting)` throws on the same errors, except for
+the name.
 
 ### Persistence
 

@@ -7,7 +7,7 @@ conventions, pitfalls, and how to add code without breaking the layering.
 ## What this is
 
 `Conundrum.Core` is the cipher engine for the Conundrum simulator: classic
-cipher machines (Caesar, Enigma) behind a shared `ICipherMachine` contract,
+cipher machines (Enigma, Caesar, Vigenère) behind a shared `ICipherMachine` contract,
 plus storage-agnostic `Conundrum.Model` settings used for persistence and API
 transfer. `conundrum-ui-angular.Server` consumes it; Core must never depend on
 the web layer.
@@ -17,11 +17,13 @@ submodule). Commit Core changes here, not in the parent repo. The server
 references these projects by relative path (`..\Conundrum.Core\...`), so a
 change to a public API here can break the server build (C-14). Its callers:
 
-- `Ciphers/Enigma/` and `Ciphers/Caesar/`: the setting mappers call the
-  validators and `EnigmaSettingUpgrader`; the keys handlers build the machines
-  and run them (`EncodeTraced`, `Encode`, `Decode`).
-- `Models/EnigmaCatalogDto.cs` and `Models/CaesarCatalogDto.cs`: read
-  `EnigmaCatalog` and `CaesarCatalog`.
+- `Ciphers/Enigma/`, `Ciphers/Caesar/` and `Ciphers/Vigenere/`: the setting
+  mappers call the validators and `EnigmaSettingUpgrader`; the keys handlers
+  build the machines and run them (`EncodeTraced`, `Encode`, `Decode`,
+  `UpcomingKey`).
+- `Models/EnigmaCatalogDto.cs`, `Models/CaesarCatalogDto.cs` and
+  `Models/VigenereCatalogDto.cs`: read `EnigmaCatalog`, `CaesarCatalog` and
+  `VigenereCatalog`.
 - `Factory/EnigmaMachineFactory.cs`: the `OneRotor` and `ThreeRotor` presets.
 - `Controllers/EncryptController.cs`: builds an `EnigmaMachine` itself.
 - `Persistence/MongoMappings.cs`: the BSON class maps for every model type.
@@ -41,6 +43,9 @@ change to a public API here can break the server build (C-14). Its callers:
 - **`Conundrum.Caesar/`** (`Conundrum.Caesar`): `CaesarMachine`,
   `CaesarSettingValidator` and `CaesarCatalog` (the presets and the affine
   alphabets). References `Crypto` and `Model`.
+- **`Conundrum.Vigenere/`** (`Conundrum.Vigenere`): `VigenereMachine`, its parts
+  (`LetterRules`, `KeyRules`), `VigenereCatalog` (the variants) and
+  `VigenereSettingValidator`. References `Crypto` and `Model`.
 - **`Conundrum.Enigma/`** (`Conundrum.Enigma`): `EnigmaMachine` and its
   parts (`EntryWheel`, `Rotor`, `Reflector`, `PlugBoard`, `UhrPlugboard`,
   `UkwD`, `LeverStepper`/`CogWheelStepper`), the model catalog in `Catalog/`
@@ -59,6 +64,7 @@ never renumber. `D-n` is a decision in the app repo's
 
 ```
 Model  ◄──  Crypto  ◄──  Caesar
+                    ◄──  Vigenere
                     ◄──  Enigma
 ```
 
@@ -156,6 +162,9 @@ harder, such as a new public way to construct a machine or a new member on
 - The persisted type string `CaesarMachineSetting.MachineType` is `"Caesar"`.
   It is stored data, so never change it. (The identifiers were spelled
   `Ceasar` until 2026-12; they now match.)
+- `"Vigenere"` has no accent wherever it is an identifier: the type string, the
+  variant id and every class name. "Vigenère" is for display names and prose.
+- `Vigenere` is both the type and its first variant (`VigenereVariants.Vigenere`).
 - `Conundrum.Model.Rotor` (a persisted rotor document) and
   `Conundrum.Enigma.Rotor` (the engine part) share a name. In a file that
   imports both namespaces, qualify the type.
@@ -198,10 +207,18 @@ dotnet format Conundrum.Core.sln --verify-no-changes   # what CI's Lint job runs
 
 - **Machines are stateful.** `Encode` advances the rotors, so every machine
   needs a working `Reset()` that returns it to its starting positions.
-- **Bypass characters** return unchanged *without* rotating. For Enigma the
-  alphabet is `A`–`Z`; for Caesar, `A` up to the key's length (C-3).
+- **Bypass characters** return unchanged *without* rotating. For Enigma
+  and Vigenère the alphabet is `A`–`Z`; for Caesar, `A` up to the key's length
+  (C-3). On a Vigenère they don't use up a key letter.
 - **A Caesar setting with no `Step` means 1** (`CaesarMachineSetting.DefaultStep`).
   Settings stored before there was a step rely on it.
+- **A Vigenère variant is a catalog entry** that names a letter rule and a key
+  rule. `VigenereMachine` has no code for any one variant, and a new mechanism is
+  a new rule, as C-6 and C-7 ask of Enigma. Only Beaufort is reciprocal, so the
+  catalog says it for each variant (C-12).
+- **`VigenereMachine.UpcomingKey` is the whole state** and is always as long as
+  the key. A machine whose `Key` is the upcoming key carries on from there; the
+  server resumes a message that way. `GetSettings()` returns the original key.
 - **Rotor order is left to right** (slow to fast; the M4's Greek wheel first)
   whenever `EnigmaMachineSetting.Model` is set. A setting with no `Model` is
   *legacy*: rotors right to left. `EnigmaSettingUpgrader` converts it to
@@ -213,7 +230,8 @@ dotnet format Conundrum.Core.sln --verify-no-changes   # what CI's Lint job runs
   offset `position − ring` applies on entry and exit of every wheel.
 - **`GetPositions()`** keys: Enigma uses `"{index}:{name}"`, indexed left to
   right, so duplicate rotor names don't collide, plus `"Reflector:{name}"` for
-  a settable reflector; Caesar uses `"Caesar"`.
+  a settable reflector; Caesar uses `"Caesar"`, and Vigenère `"Vigenere"` for
+  the next key letter.
 - **`EnigmaMachine.GetSettings()`** always emits the current shape (`Model`
   set, rotors left to right) and each wheel's *current* `Position`, so the
   result saves as an update (C-4). `EnigmaSettingUpgrader` keeps the same
@@ -253,7 +271,7 @@ dotnet format Conundrum.Core.sln --verify-no-changes   # what CI's Lint job runs
 ### A new cipher machine
 
 1. Create a class library next to the others (for example
-   `Conundrum.Vigenere/`): .NET 10, implicit usings and nullable enabled, with
+   `Conundrum.Glyph/`): .NET 10, implicit usings and nullable enabled, with
    ProjectReferences to `Conundrum.Crypto` and `Conundrum.Model` only.
 2. Derive the machine from `CipherBase` and implement `ICipherMachine`
    (`Encode`, `Reset`, `GetSettings`, `GetPositions`) to C-3. Say whether it is
@@ -302,5 +320,6 @@ dotnet format Conundrum.Core.sln --verify-no-changes   # what CI's Lint job runs
   - validator errors for each rule.
 - For Caesar, cover the fixed vectors in both directions (`CaesarVectorTests`),
   encode → `Decode` from the same start, `Reset()`, the settings round trip, and
-  validator errors for each rule. Take expected texts from an independent
+  validator errors for each rule. Vigenère needs the same for every variant, with
+  a published vector for each (`VigenereVectorTests`). Take expected texts from an independent
   implementation, not from the machine's own output.

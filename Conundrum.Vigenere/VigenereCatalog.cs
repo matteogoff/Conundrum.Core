@@ -1,0 +1,82 @@
+using Conundrum.Crypto;
+
+namespace Conundrum.Vigenere
+{
+    /// <summary>
+    /// The variant ids stored in <c>VigenereMachineSetting.Variant</c>.
+    /// </summary>
+    public static class VigenereVariants
+    {
+        /// <summary>The cipher as it is usually taught: the letter plus the key.</summary>
+        public const string Vigenere = "Vigenere";
+
+        /// <summary>A Vigenère whose key is a number.</summary>
+        public const string Gronsfeld = "Gronsfeld";
+
+        /// <summary>The key minus the letter, which decodes itself.</summary>
+        public const string Beaufort = "Beaufort";
+
+        /// <summary>The letter minus the key.</summary>
+        public const string VariantBeaufort = "VariantBeaufort";
+
+        /// <summary>A Vigenère whose key carries on with the message.</summary>
+        public const string Autokey = "Autokey";
+    }
+
+    /// <summary>
+    /// Everything that distinguishes one variant from another. The machine itself has no code for any of them.
+    /// </summary>
+    /// <param name="Id">The value for <c>VigenereMachineSetting.Variant</c>.</param>
+    /// <param name="Name">The display name.</param>
+    /// <param name="Description">What it does.</param>
+    /// <param name="LetterRule">How the key changes a letter.</param>
+    /// <param name="KeyRule">Where the key comes from after the key word.</param>
+    /// <param name="KeyCharacters">The characters a key may have, in order: the first one shifts by 0.</param>
+    /// <param name="ExampleKey">A key to start a new setting from.</param>
+    /// <param name="Reciprocal">Whether encoding a message twice gives it back, so that the direction makes no difference.</param>
+    public sealed record VigenereVariantDefinition(
+        string Id,
+        string Name,
+        string Description,
+        LetterRuleKind LetterRule,
+        KeyRuleKind KeyRule,
+        string KeyCharacters,
+        string ExampleKey,
+        bool Reciprocal);
+
+    /// <summary>
+    /// The variants of the Vigenère cipher.
+    /// </summary>
+    public static class VigenereCatalog
+    {
+        /// <summary>
+        /// The most characters a key may have. The upcoming key is as long as the key, and a client keeps a copy of it
+        /// for each letter that can be undone.
+        /// </summary>
+        public const int MaxKeyLength = 40;
+
+        /// <summary>
+        /// Every variant, in display order. A new setting starts from the first.
+        /// </summary>
+        public static IReadOnlyList<VigenereVariantDefinition> Variants { get; } = Array.AsReadOnly(new VigenereVariantDefinition[]
+        {
+            new(VigenereVariants.Vigenere, "Vigenère", "Each letter of the key shifts one letter of the message, then the key starts again.",
+                LetterRuleKind.LetterPlusKey, KeyRuleKind.Repeat, Alphabet.Letters, "LEMON", Reciprocal: false),
+            new(VigenereVariants.Gronsfeld, "Gronsfeld", "A Vigenère whose key is a number: each digit is a shift from 0 to 9.",
+                LetterRuleKind.LetterPlusKey, KeyRuleKind.Repeat, "0123456789", "31415", Reciprocal: false),
+            new(VigenereVariants.Beaufort, "Beaufort", "Subtracts each letter from the key. The same steps encrypt and decrypt.",
+                LetterRuleKind.KeyMinusLetter, KeyRuleKind.Repeat, Alphabet.Letters, "FORTIFICATION", Reciprocal: true),
+            new(VigenereVariants.VariantBeaufort, "Variant Beaufort", "Subtracts the key from each letter: a Vigenère run backwards.",
+                LetterRuleKind.LetterMinusKey, KeyRuleKind.Repeat, Alphabet.Letters, "APPLE", Reciprocal: false),
+            new(VigenereVariants.Autokey, "Autokey", "After the key, the message itself is the key, so the key never repeats.",
+                LetterRuleKind.LetterPlusKey, KeyRuleKind.ContinueWithMessage, Alphabet.Letters, "QUEENLY", Reciprocal: false),
+        });
+
+        /// <summary>
+        /// Finds a variant by id.
+        /// </summary>
+        /// <param name="id">The variant id, such as <see cref="VigenereVariants.Beaufort"/>.</param>
+        /// <returns>The variant, or <see langword="null"/> when there is none with that id.</returns>
+        public static VigenereVariantDefinition? Find(string? id) => Variants.FirstOrDefault(v => v.Id == id);
+    }
+}
