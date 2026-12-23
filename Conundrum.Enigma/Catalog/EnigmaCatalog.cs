@@ -95,7 +95,7 @@ namespace Conundrum.Enigma.Catalog
                 Id = EnigmaModels.EnigmaI,
                 Name = "Enigma I",
                 Group = ArmyGroup,
-                Note = "1932–45. The Air Force added the UKW-D and the Uhr in 1944.",
+                Note = "1930–45. The Air Force added the UKW-D and the Uhr in 1944.",
                 EntryWheel = EntryWheel.AlphabeticalWiring,
                 Stepping = StepperKind.Lever,
                 Rotors = MilitaryRotors.Take(5).ToArray(),
@@ -108,7 +108,7 @@ namespace Conundrum.Enigma.Catalog
                 Id = EnigmaModels.M3,
                 Name = "Enigma M3",
                 Group = NavyGroup,
-                Note = "From 1934. Rotors VI to VIII have two notches.",
+                Note = "1940, after the M1 of 1934. Rotors VI to VIII have two notches.",
                 EntryWheel = EntryWheel.AlphabeticalWiring,
                 Stepping = StepperKind.Lever,
                 Rotors = MilitaryRotors,
@@ -137,7 +137,7 @@ namespace Conundrum.Enigma.Catalog
                 Id = EnigmaModels.D,
                 Name = "Enigma D",
                 Group = CommercialGroup,
-                Note = "1926. The first with a reflector that can be set.",
+                Note = "1926. The first with a reflector that can be set to any letter.",
                 EntryWheel = EntryWheel.KeyboardWiring,
                 Stepping = StepperKind.Lever,
                 // The notch is on the body: turnover Z at ring A, moving with the ring.
@@ -190,7 +190,7 @@ namespace Conundrum.Enigma.Catalog
                 Id = EnigmaModels.Railway,
                 Name = "Railway Enigma",
                 Group = CommercialGroup,
-                Note = "The K as rewired for the German railway, 1940–41.",
+                Note = "The K as rewired for the German railway. Bletchley Park broke it in 1941.",
                 EntryWheel = EntryWheel.KeyboardWiring,
                 Stepping = StepperKind.Lever,
                 Rotors = new WheelDefinition[]
@@ -223,7 +223,7 @@ namespace Conundrum.Enigma.Catalog
             ZaehlwerkG(EnigmaModels.G312, "Abwehr Enigma G-312", "The Abwehr’s machine now at Bletchley Park.",
                 "DMTWSILRUYQNKFEJCAZBPGXOHV", "HQZGPJTMOBLNCIFDYAWVEUSRKX", "UQNTLSZFMREHDPXKIBVYGJCWOA",
                 "RULQMZJSYGOCETKWDAHNBXPVIF"),
-            ZaehlwerkG(EnigmaModels.G260, "Abwehr Enigma G-260", "The Abwehr’s machine found in Argentina.",
+            ZaehlwerkG(EnigmaModels.G260, "Abwehr Enigma G-260", "A German spy’s machine, seized in Argentina in 1945.",
                 "RCSPBLKQAUMHWYTIFZVGOJNEXD", "WCMIBVPJXAROSGNDLZKEYHUFQT", "FVDHZELSQMAXOKYIWPGCBUJTNR",
                 CommercialUkw),
             new()
@@ -231,7 +231,7 @@ namespace Conundrum.Enigma.Catalog
                 Id = EnigmaModels.T,
                 Name = "Enigma T (Tirpitz)",
                 Group = NavyGroup,
-                Note = "“Tirpitz”, 1942, for the Japanese navy. Rotors with five notches.",
+                Note = "“Tirpitz”, 1942, for messages between the German and Japanese navies. Rotors with five notches.",
                 EntryWheel = EntryWheel.TirpitzWiring,
                 Stepping = StepperKind.Lever,
                 Rotors = new WheelDefinition[]
