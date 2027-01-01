@@ -21,6 +21,12 @@ namespace Conundrum.Vigenere
 
         /// <summary>A Vigenère whose key carries on with the message.</summary>
         public const string Autokey = "Autokey";
+
+        /// <summary>Thirteen alphabets, each shared by two key letters, which decodes itself.</summary>
+        public const string Porta = "Porta";
+
+        /// <summary>A Vigenère that counts along a mixed alphabet.</summary>
+        public const string QuagmireIII = "QuagmireIII";
     }
 
     /// <summary>
@@ -31,9 +37,12 @@ namespace Conundrum.Vigenere
     /// <param name="Description">What it does.</param>
     /// <param name="LetterRule">How the key changes a letter.</param>
     /// <param name="KeyRule">Where the key comes from after the key word.</param>
-    /// <param name="KeyCharacters">The characters a key may have, in order: the first one shifts by 0.</param>
+    /// <param name="KeyCharacters">The characters a key may have, in order: the first one shifts by 0. With a mixed
+    /// alphabet a key letter shifts by its place in that alphabet instead.</param>
     /// <param name="ExampleKey">A key to start a new setting from.</param>
     /// <param name="Reciprocal">Whether encoding a message twice gives it back, so that the direction makes no difference.</param>
+    /// <param name="ExampleAlphabet">An alphabet to start a new setting from, for a variant that counts along the
+    /// setting's own alphabet; <see langword="null"/> for one that counts along A to Z.</param>
     public sealed record VigenereVariantDefinition(
         string Id,
         string Name,
@@ -42,7 +51,15 @@ namespace Conundrum.Vigenere
         KeyRuleKind KeyRule,
         string KeyCharacters,
         string ExampleKey,
-        bool Reciprocal);
+        bool Reciprocal,
+        string? ExampleAlphabet = null)
+    {
+        /// <summary>
+        /// Whether the variant counts along the alphabet in <c>VigenereMachineSetting.Alphabet</c>, for the letters of
+        /// the message and of the key alike. A setting of any other variant has no alphabet.
+        /// </summary>
+        public bool MixedAlphabet => this.ExampleAlphabet != null;
+    }
 
     /// <summary>
     /// The variants of the Vigenère cipher.
@@ -80,6 +97,11 @@ namespace Conundrum.Vigenere
                 LetterRuleKind.LetterMinusKey, KeyRuleKind.Repeat, Alphabet.Letters, "APPLE", Reciprocal: false),
             new(VigenereVariants.Autokey, "Autokey", "After the key, the message itself is the key, so the key never repeats.",
                 LetterRuleKind.LetterPlusKey, KeyRuleKind.ContinueWithMessage, Alphabet.Letters, "QUEENLY", Reciprocal: false),
+            new(VigenereVariants.Porta, "Porta", "Each pair of key letters swaps the two halves of the alphabet a different way. The same steps encrypt and decrypt.",
+                LetterRuleKind.SwapHalves, KeyRuleKind.Repeat, Alphabet.Letters, "PORTA", Reciprocal: true),
+            new(VigenereVariants.QuagmireIII, "Quagmire III", "A Vigenère that counts along a mixed alphabet instead of A to Z. The Kryptos sculpture uses this one.",
+                LetterRuleKind.LetterPlusKey, KeyRuleKind.Repeat, Alphabet.Letters, "PALIMPSEST", Reciprocal: false,
+                ExampleAlphabet: "KRYPTOSABCDEFGHIJLMNQUVWXZ"),
         });
 
         /// <summary>

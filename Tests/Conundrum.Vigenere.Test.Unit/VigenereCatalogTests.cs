@@ -14,6 +14,7 @@ namespace Conundrum.Vigenere.Test.Unit
         {
             Variant = variant,
             Key = key ?? VigenereCatalog.Find(variant)!.ExampleKey,
+            Alphabet = VigenereCatalog.Find(variant)!.ExampleAlphabet,
         });
 
         private static string Encode(VigenereMachine machine, string text) => string.Concat(text.Select(machine.Encode));
@@ -24,14 +25,16 @@ namespace Conundrum.Vigenere.Test.Unit
         public void Ids_AreTheStoredOnes()
         {
             // Act & Assert: these are in saved settings, so a change here loses them.
-            Assert.Equal(new[] { "Vigenere", "Gronsfeld", "Beaufort", "VariantBeaufort", "Autokey" }, VigenereCatalog.Variants.Select(v => v.Id));
+            Assert.Equal(
+                new[] { "Vigenere", "Gronsfeld", "Beaufort", "VariantBeaufort", "Autokey", "Porta", "QuagmireIII" },
+                VigenereCatalog.Variants.Select(v => v.Id));
         }
 
         [Theory]
         [InlineData(null)]
         [InlineData("")]
         [InlineData("beaufort")]
-        [InlineData("Porta")]
+        [InlineData("Quagmire")]
         public void Find_AnUnknownId_IsNull(string? id)
         {
             // Act & Assert
@@ -97,6 +100,40 @@ namespace Conundrum.Vigenere.Test.Unit
             Assert.All(
                 VigenereCatalog.Variants.Where(v => v.KeyRule == KeyRuleKind.ContinueWithMessage),
                 v => Assert.Equal(Alphabet.Letters, v.KeyCharacters));
+        }
+
+        [Fact]
+        public void AVariantWithAMixedAlphabet_TakesLetters_AndStartsFromAWholeAlphabet()
+        {
+            // Arrange
+            var mixed = VigenereCatalog.Variants.Where(v => v.MixedAlphabet).ToList();
+
+            // Act & Assert: a key letter shifts by its place in the alphabet, so it has to be in it.
+            Assert.NotEmpty(mixed);
+            Assert.All(mixed, v => Assert.Equal(Alphabet.Letters, v.KeyCharacters));
+            Assert.All(mixed, v => Assert.True(Alphabet.IsPermutation(v.ExampleAlphabet)));
+            Assert.All(mixed, v => Assert.NotEqual(Alphabet.Letters, v.ExampleAlphabet));
+        }
+
+        [Fact]
+        public void SwapHalves_HasThirteenAlphabets_EachItsOwnInverse()
+        {
+            // Arrange
+            var rule = LetterRules.For(LetterRuleKind.SwapHalves);
+            string Row(int key) => string.Concat(Enumerable.Range(0, Alphabet.Length).Select(letter => Alphabet.Letter(rule.Encode(letter, key))));
+
+            // Act
+            var rows = Enumerable.Range(0, Alphabet.Length).Select(Row).ToList();
+
+            // Assert: two key letters share a row, and no letter stays in its own half.
+            Assert.Equal("NOPQRSTUVWXYZABCDEFGHIJKLM", rows[0]);
+            Assert.Equal("OPQRSTUVWXYZNMABCDEFGHIJKL", rows[2]);
+            Assert.Equal(13, rows.Distinct().Count());
+            Assert.All(Enumerable.Range(0, 13), pair => Assert.Equal(rows[2 * pair], rows[(2 * pair) + 1]));
+            Assert.All(rows, row => Assert.True(Alphabet.IsPermutation(row)));
+            Assert.All(
+                Enumerable.Range(0, Alphabet.Length),
+                key => Assert.All(Enumerable.Range(0, Alphabet.Length), letter => Assert.Equal(letter, rule.Encode(rule.Encode(letter, key), key))));
         }
 
         [Fact]

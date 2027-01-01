@@ -79,6 +79,30 @@ namespace Conundrum.Vigenere.Test.Unit
         }
 
         [Fact]
+        public void AMixedAlphabetOfAToZ_IsAVigenere()
+        {
+            // Arrange
+            var plain = new VigenereMachine(Setting());
+            var mixed = Setting(VigenereVariants.QuagmireIII);
+            mixed.Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+            // Act & Assert
+            Assert.Equal(string.Concat("ATTACK AT DAWN".Select(plain.Encode)), string.Concat("ATTACK AT DAWN".Select(new VigenereMachine(mixed).Encode)));
+        }
+
+        [Fact]
+        public void AMixedAlphabet_CountsTheLetterAndTheKeyAlongIt()
+        {
+            // Arrange: K is the first letter of this alphabet, so the key K shifts by nothing, and R by one.
+            var setting = Setting(VigenereVariants.QuagmireIII, "KR");
+            setting.Alphabet = "KRYPTOSABCDEFGHIJLMNQUVWXZ";
+            var machine = new VigenereMachine(setting);
+
+            // Act & Assert: the last letter goes round to the first.
+            Assert.Equal("KYZK", string.Concat("KRZZ".Select(machine.Encode)));
+        }
+
+        [Fact]
         public void GetSettings_KeepsEveryFieldOfItsSetting()
         {
             // Arrange
@@ -90,8 +114,9 @@ namespace Conundrum.Vigenere.Test.Unit
                 Summary = "A summary",
                 OwnerUserId = "owner-1",
                 Revision = 4,
-                Variant = VigenereVariants.Autokey,
-                Key = "QUEENLY",
+                Variant = VigenereVariants.QuagmireIII,
+                Key = "PALIMPSEST",
+                Alphabet = "KRYPTOSABCDEFGHIJLMNQUVWXZ",
                 BypassCharacters = { ' ' },
             };
             var machine = new VigenereMachine(source);

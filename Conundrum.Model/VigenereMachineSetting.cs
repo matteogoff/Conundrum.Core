@@ -31,6 +31,13 @@ namespace Conundrum.Model
         public string Key { get; set; } = string.Empty;
 
         /// <summary>
+        /// Gets or sets the alphabet the cipher counts along: the 26 letters, each once, in any order. Only a variant
+        /// with a mixed alphabet has one; <see langword="null"/> for the rest, which count along A to Z. A setting stored
+        /// before there was an alphabet has none, and means what it always did.
+        /// </summary>
+        public string? Alphabet { get; set; }
+
+        /// <summary>
         /// Characters that pass through unchanged without using up a letter of the key.
         /// </summary>
         public List<char> BypassCharacters { get; set; } = new();

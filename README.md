@@ -156,16 +156,31 @@ In the basic cipher a key letter is a shift (`A` is 0, `B` is 1), so `LEMON`
 shifts by 11, 4, 12, 14 and 13, and then starts again: `ATTACKATDAWN` becomes
 `LXFOPVEFRNHR`.
 
-The five variants are entries in `VigenereCatalog`. Each names two parts, and the
-machine has no code for any one variant:
+The seven variants are entries in `VigenereCatalog`. Each names two parts and says
+whether it has a mixed alphabet, and the machine has no code for any one variant:
 
-| Variant | Letter rule (`ILetterRule`) | Key rule (`IKeyRule`) | Key | Reciprocal |
-| --- | --- | --- | --- | --- |
-| `Vigenere` | letter + key | repeat | A–Z | no |
-| `Gronsfeld` | letter + key | repeat | 0–9 | no |
-| `Beaufort` | key − letter | repeat | A–Z | yes |
-| `VariantBeaufort` | letter − key | repeat | A–Z | no |
-| `Autokey` | letter + key | continue with the message | A–Z | no |
+| Variant | Letter rule (`ILetterRule`) | Key rule (`IKeyRule`) | Key | Alphabet | Reciprocal |
+| --- | --- | --- | --- | --- | --- |
+| `Vigenere` | letter + key | repeat | A–Z | A–Z | no |
+| `Gronsfeld` | letter + key | repeat | 0–9 | A–Z | no |
+| `Beaufort` | key − letter | repeat | A–Z | A–Z | yes |
+| `VariantBeaufort` | letter − key | repeat | A–Z | A–Z | no |
+| `Autokey` | letter + key | continue with the message | A–Z | A–Z | no |
+| `Porta` | swap halves | repeat | A–Z | A–Z | yes |
+| `QuagmireIII` | letter + key | repeat | A–Z | the setting's own | no |
+
+**Porta** has 13 alphabets, each shared by two key letters (`A` and `B`, `C` and
+`D`, and so on). Each turns a letter of `A`–`M` into one of `N`–`Z` and back, so
+the same steps encode and decode. With the key `PORTA`,
+`ENCIPHERMENTISRECIPROCAL` becomes `YGXRCOYJVRGMQJEYWQGEHWVU`.
+
+**Quagmire III** is a Vigenère that counts along the setting's `Alphabet` instead
+of `A`–`Z`: the letter, the key letter and the result are all places in it. The
+first panel of the Kryptos sculpture is one, with the alphabet
+`KRYPTOSABCDEFGHIJLMNQUVWXZ` and the key `PALIMPSEST`. A key letter shifts by
+its place in the alphabet, so the alphabet's first letter shifts by nothing. The
+American Cryptogram Association lets the key sit under any letter of the
+plaintext alphabet; here it is always under the first.
 
 The state is `UpcomingKey`: the key letters still to come, as many as the key
 has. Each letter of the message takes the first one. The repeat rule then puts it
@@ -187,7 +202,7 @@ custom converters.
 | `ICipherSetting` / `CipherSetting` | `Id` (`string?`), `Name`, `Type`, `Date` (`DateOnly`), `Summary`. Collection `"Ciphers"`. |
 | `EnigmaMachineSetting` | `Type = "Enigma"`, `Model` (catalog id, `"Custom"`, or `null` for legacy), `Rotors` (left to right), `Reflector`, `Plugboard`, `Uhr`, `BypassCharacters`. |
 | `CaesarMachineSetting` | `Type = "Caesar"`, `Map` (the key), `StartingPosition`, `Step` (1 when a stored setting has none), `BypassCharacters`. |
-| `VigenereMachineSetting` | `Type = "Vigenere"`, `Variant` (catalog id), `Key`, `BypassCharacters`. |
+| `VigenereMachineSetting` | `Type = "Vigenere"`, `Variant` (catalog id), `Key`, `Alphabet` (26 letters for a variant with a mixed alphabet, otherwise `null`), `BypassCharacters`. |
 | `RotorSetting` | `Name`, `Map`, `Notches` (turnover letters), `StartingPosition`, `Position` (`int?`), `RingSetting` (0 = ring A). For a catalog model, `Map` and `Notches` may be empty: the catalog supplies them. |
 | `ReflectorSetting` | `Name`, `Map`; for a settable reflector `StartingPosition`, `RingSetting`, `Position` (`int?`); for UKW-D the twelve key-sheet `Pairs`. |
 | `UhrSetting` | `Position` (0–39). The plugboard's ten pairs, in order, are the Uhr cabling. |
@@ -232,8 +247,9 @@ except for the name.
 
 `VigenereSettingValidator.Validate(setting)` checks the type and name, that the
 variant is in the catalog, that the key has 1 to 40 characters and only those the
-variant takes (letters, or digits for a Gronsfeld), and the same rule for bypass
-characters. `new VigenereMachine(setting)` throws on the same errors, except for
+variant takes (letters, or digits for a Gronsfeld), that a variant with a mixed
+alphabet has every letter once in its `Alphabet` and any other variant has no
+alphabet, and the same rule for bypass characters. `new VigenereMachine(setting)` throws on the same errors, except for
 the name.
 
 ### Persistence

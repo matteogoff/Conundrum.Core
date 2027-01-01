@@ -218,8 +218,12 @@ dotnet format Conundrum.Core.sln --verify-no-changes   # what CI's Lint job runs
   Settings stored before there was a step rely on it.
 - **A Vigenère variant is a catalog entry** that names a letter rule and a key
   rule. `VigenereMachine` has no code for any one variant, and a new mechanism is
-  a new rule, as C-6 and C-7 ask of Enigma. Only Beaufort is reciprocal, so the
-  catalog says it for each variant (C-12).
+  a new rule, as C-6 and C-7 ask of Enigma. Only Beaufort and Porta are
+  reciprocal, so the catalog says it for each variant (C-12).
+- **A Vigenère setting has an `Alphabet` only if its variant has a mixed one**
+  (`VigenereVariantDefinition.MixedAlphabet`). Then the letter, the key letter and
+  the result are all places in that alphabet. A setting with no alphabet counts
+  along `A`–`Z`, as every setting stored before there was one does.
 - **`VigenereMachine.UpcomingKey` is the whole state** and is always as long as
   the key. A machine whose `Key` is the upcoming key carries on from there; the
   server resumes a message that way. `GetSettings()` returns the original key.
