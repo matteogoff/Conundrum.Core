@@ -55,6 +55,15 @@ namespace Conundrum.Vigenere
                 errors.Add($"Key must contain only {variant.KeyCharacters[0]}-{variant.KeyCharacters[^1]}.");
             }
 
+            if (variant is { MixedAlphabet: true } && !Alphabet.IsPermutation(setting.Alphabet))
+            {
+                errors.Add("Alphabet must contain each letter A-Z exactly once.");
+            }
+            else if (variant is { MixedAlphabet: false } && !string.IsNullOrEmpty(setting.Alphabet))
+            {
+                errors.Add($"The {variant.Name} variant has no alphabet of its own.");
+            }
+
             // A bypassed letter would look the same as an encoded one, so the message could not be decoded.
             if (setting.BypassCharacters != null && setting.BypassCharacters.Any(Alphabet.IsLetter))
             {

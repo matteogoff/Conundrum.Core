@@ -4,11 +4,14 @@ namespace Conundrum.Vigenere.Test.Unit
 {
     public class VigenereSettingValidatorTests
     {
-        private static VigenereMachineSetting Setting(string variant = VigenereVariants.Vigenere, string? key = "LEMON") => new()
+        private const string Kryptos = "KRYPTOSABCDEFGHIJLMNQUVWXZ";
+
+        private static VigenereMachineSetting Setting(string variant = VigenereVariants.Vigenere, string? key = "LEMON", string? alphabet = null) => new()
         {
             Name = "Dawn",
             Variant = variant,
             Key = key!,
+            Alphabet = alphabet,
             BypassCharacters = { ' ', '-' },
         };
 
@@ -22,7 +25,7 @@ namespace Conundrum.Vigenere.Test.Unit
         public void EveryVariantWithItsExampleKey_IsValid()
         {
             // Act & Assert
-            Assert.All(VigenereCatalog.Variants, v => Assert.Empty(VigenereSettingValidator.Validate(Setting(v.Id, v.ExampleKey))));
+            Assert.All(VigenereCatalog.Variants, v => Assert.Empty(VigenereSettingValidator.Validate(Setting(v.Id, v.ExampleKey, v.ExampleAlphabet))));
         }
 
         [Fact]
@@ -35,7 +38,7 @@ namespace Conundrum.Vigenere.Test.Unit
 
         [Theory]
         [InlineData("")]
-        [InlineData("Porta")]
+        [InlineData("Quagmire")]
         [InlineData("vigenere")]
         public void UnknownVariant_IsAnError_AndCannotBuildAMachine(string variant)
         {
@@ -69,6 +72,43 @@ namespace Conundrum.Vigenere.Test.Unit
         {
             // Act & Assert
             AssertOnlyError(error, Setting(variant, key));
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("KRYPTOSABCDEFGHIJLMNQUVWX")] // 25
+        [InlineData("KRYPTOSABCDEFGHIJLMNQUVWXZZ")] // 27
+        [InlineData("KRYPTOSABCDEFGHIJLMNQUVWXK")] // K twice, no Z
+        [InlineData("kryptosabcdefghijlmnquvwxz")]
+        [InlineData("KRYPTOSABCDEFGHIJLMNQUVWX1")]
+        public void MixedAlphabetThatIsNotEveryLetterOnce_IsAnError_AndCannotBuildAMachine(string? alphabet)
+        {
+            // Act & Assert
+            AssertOnlyError("Alphabet must contain each letter A-Z exactly once.", Setting(VigenereVariants.QuagmireIII, "PALIMPSEST", alphabet));
+        }
+
+        [Fact]
+        public void MixedAlphabet_MayBeAToZ()
+        {
+            // Act & Assert: that is a plain Vigenère, and nothing is wrong with it.
+            Assert.Empty(VigenereSettingValidator.Validate(Setting(VigenereVariants.QuagmireIII, "PALIMPSEST", "ABCDEFGHIJKLMNOPQRSTUVWXYZ")));
+        }
+
+        [Theory]
+        [InlineData(VigenereVariants.Vigenere, "Vigenère")]
+        [InlineData(VigenereVariants.Porta, "Porta")]
+        public void AlphabetOnAVariantWithoutOne_IsAnError_AndCannotBuildAMachine(string variant, string name)
+        {
+            // Act & Assert: the letters would be saved and then ignored.
+            AssertOnlyError($"The {name} variant has no alphabet of its own.", Setting(variant, alphabet: Kryptos));
+        }
+
+        [Fact]
+        public void EmptyAlphabetOnAVariantWithoutOne_MeansNone()
+        {
+            // Act & Assert
+            Assert.Empty(VigenereSettingValidator.Validate(Setting(alphabet: string.Empty)));
         }
 
         [Fact]

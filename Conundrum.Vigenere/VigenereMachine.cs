@@ -19,6 +19,11 @@ namespace Conundrum.Vigenere
         private readonly VigenereMachineSetting source;
 
         private readonly string key;
+
+        // The letters in the order the cipher counts them: A to Z, or the setting's own alphabet.
+        private readonly string letters;
+
+        // The characters of a key in the order of their shifts.
         private readonly string keyCharacters;
         private readonly ILetterRule letterRule;
         private readonly IKeyRule keyRule;
@@ -38,7 +43,8 @@ namespace Conundrum.Vigenere
 
             this.source = settings;
             this.key = settings.Key;
-            this.keyCharacters = variant.KeyCharacters;
+            this.letters = variant.MixedAlphabet ? settings.Alphabet! : Alphabet.Letters;
+            this.keyCharacters = variant.MixedAlphabet ? this.letters : variant.KeyCharacters;
             this.letterRule = LetterRules.For(variant.LetterRule);
             this.keyRule = KeyRules.For(variant.KeyRule);
             this.upcoming = new Queue<char>(settings.Key);
@@ -67,7 +73,7 @@ namespace Conundrum.Vigenere
                 return input;
             }
 
-            char result = Alphabet.Letter(this.letterRule.Encode(Alphabet.Index(input), this.NextShift()));
+            char result = this.LetterAt(this.letterRule.Encode(this.letters.IndexOf(input), this.NextShift()));
             this.UseKeyLetter(plaintext: input);
             return result;
         }
@@ -85,7 +91,7 @@ namespace Conundrum.Vigenere
                 return input;
             }
 
-            char result = Alphabet.Letter(this.letterRule.Decode(Alphabet.Index(input), this.NextShift()));
+            char result = this.LetterAt(this.letterRule.Decode(this.letters.IndexOf(input), this.NextShift()));
             this.UseKeyLetter(plaintext: result);
             return result;
         }
@@ -120,6 +126,7 @@ namespace Conundrum.Vigenere
                 Revision = this.source.Revision,
                 Variant = this.source.Variant,
                 Key = this.key,
+                Alphabet = this.source.Alphabet,
                 BypassCharacters = new List<char>(this.ByPassCharacters),
             };
         }
@@ -144,6 +151,8 @@ namespace Conundrum.Vigenere
         }
 
         private int NextShift() => this.keyCharacters.IndexOf(this.upcoming.Peek());
+
+        private char LetterAt(int index) => this.letters[Alphabet.Mod(index)];
 
         private void UseKeyLetter(char plaintext) => this.upcoming.Enqueue(this.keyRule.Next(this.upcoming.Dequeue(), plaintext));
 

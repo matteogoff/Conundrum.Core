@@ -1,3 +1,5 @@
+using Conundrum.Crypto;
+
 namespace Conundrum.Vigenere
 {
     /// <summary>
@@ -13,6 +15,9 @@ namespace Conundrum.Vigenere
 
         /// <summary>The letter minus the key: Variant Beaufort.</summary>
         LetterMinusKey,
+
+        /// <summary>The letter changes halves of the alphabet, and two key letters share each way of doing it: Porta.</summary>
+        SwapHalves,
     }
 
     /// <summary>
@@ -36,7 +41,7 @@ namespace Conundrum.Vigenere
     /// </summary>
     public static class LetterRules
     {
-        private static readonly ILetterRule[] All = { new LetterPlusKeyRule(), new KeyMinusLetterRule(), new LetterMinusKeyRule() };
+        private static readonly ILetterRule[] All = { new LetterPlusKeyRule(), new KeyMinusLetterRule(), new LetterMinusKeyRule(), new SwapHalvesRule() };
 
         /// <summary>Returns the rule for a kind.</summary>
         public static ILetterRule For(LetterRuleKind kind) => All.FirstOrDefault(r => r.Kind == kind)
@@ -80,5 +85,31 @@ namespace Conundrum.Vigenere
 
         /// <inheritdoc />
         public int Decode(int letter, int key) => letter + key;
+    }
+
+    /// <summary>
+    /// A letter of the first half of the alphabet becomes one of the second half, and the other way round. Two key
+    /// letters share a shift, so there are 13 alphabets: the first pair turns the first letter into the fourteenth, the
+    /// next pair into the fifteenth, and so on round the second half. Each alphabet is its own inverse, so encoding and
+    /// decoding are the same.
+    /// </summary>
+    public sealed class SwapHalvesRule : ILetterRule
+    {
+        private const int Half = Alphabet.Length / 2;
+
+        /// <inheritdoc />
+        public LetterRuleKind Kind => LetterRuleKind.SwapHalves;
+
+        /// <inheritdoc />
+        public int Encode(int letter, int key)
+        {
+            int shift = key / 2;
+            return letter < Half
+                ? Half + ((letter + shift) % Half)
+                : (letter - shift + Half) % Half;
+        }
+
+        /// <inheritdoc />
+        public int Decode(int letter, int key) => this.Encode(letter, key);
     }
 }
